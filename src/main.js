@@ -683,6 +683,7 @@ async function initFullAdblockEngine() {
   } catch (e) {}
 
   try {
+    await app.whenReady();
     // Descargar y compilar las listas completas (EasyList, EasyPrivacy, uBlock Filters, Peter Lowe, Fanboy Annoyances)
     const nativeFetch = (url, opts) => (net && typeof net.fetch === 'function' ? net.fetch(url, opts) : fetch(url, opts));
     blocker = await ElectronBlocker.fromPrebuiltFull(nativeFetch);
@@ -5352,7 +5353,7 @@ async function startSmartVideoDownload({ pageUrl, videoSrc, title, format = 'mp4
       return { cmd: localBin, prefixArgs: [] };
     }
 
-    // Descargar binario portable oficial de yt-dlp una sola vez
+    // Descargar binario portable oficial de yt-dlp una sola vez usando net.fetch nativo de Electron
     try {
       fs.mkdirSync(binDir, { recursive: true });
       const dlUrl = isWin
@@ -5363,29 +5364,14 @@ async function startSmartVideoDownload({ pageUrl, videoSrc, title, format = 'mp4
       broadcastDownloads();
 
       const tmpFile = `${localBin}.tmp`;
-      await new Promise((resolve, reject) => {
-        const fetchWithRedirect = (urlStr, redirectsLeft = 6) => {
-          if (redirectsLeft <= 0) return reject(new Error('Demasiadas redirecciones'));
-          const mod = urlStr.startsWith('https') ? https : http;
-          const req = mod.get(urlStr, { headers: { 'User-Agent': 'Browser-NC' }, timeout: 30000 }, (res) => {
-            if ([301, 302, 303, 307, 308].includes(res.statusCode) && res.headers.location) {
-              res.resume();
-              return fetchWithRedirect(res.headers.location, redirectsLeft - 1);
-            }
-            if (res.statusCode !== 200) {
-              res.resume();
-              return reject(new Error(`HTTP ${res.statusCode}`));
-            }
-            const out = fs.createWriteStream(tmpFile);
-            res.pipe(out);
-            out.on('finish', () => out.close(() => resolve()));
-            out.on('error', (err) => { try { fs.unlinkSync(tmpFile); } catch (_) {} reject(err); });
-          });
-          req.on('error', reject);
-          req.on('timeout', () => { req.destroy(); reject(new Error('Timeout descargando yt-dlp')); });
-        };
-        fetchWithRedirect(dlUrl);
+      const fetchFn = (net && typeof net.fetch === 'function') ? net.fetch.bind(net) : fetch;
+      const res = await fetchFn(dlUrl, {
+        headers: { 'User-Agent': 'Browser-NC' },
+        redirect: 'follow'
       });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const ab = await res.arrayBuffer();
+      fs.writeFileSync(tmpFile, Buffer.from(ab));
 
       fs.renameSync(tmpFile, localBin);
       if (!isWin) {
