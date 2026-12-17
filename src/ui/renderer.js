@@ -1446,7 +1446,7 @@ document.getElementById('btn-bm-import-massive')?.addEventListener('click', asyn
   }
 });
 
-// Eventos del Puente Estructurado 3Hentai · Hitomi.la · NHentai -> Descargador Externo
+// Eventos del Puente Estructurado de Galerías -> Descargador Externo
 const showBridgeStatus = (txt) => {
   const msgEl = document.getElementById('bridge-status-msg');
   if (!msgEl) return;
@@ -2753,7 +2753,7 @@ function renderDownloadsUI(dlData) {
         <div style="text-align:center; padding:18px 10px; color:#94a3b8; font-size:11.5px;">
           <div style="font-size:22px; margin-bottom:4px;">⏯️</div>
           <div>No tienes videos dejados a medias ahora mismo.</div>
-          <small>Si sales de un video en YouTube, Pornhub, xHamster, XVideos o Anime antes de terminarlo, aparecerá aquí y se reanudará solo al volver.</small>
+          <small>Si sales de un video en YouTube, Streaming o Anime antes de terminarlo, aparecerá aquí y se reanudará solo al volver.</small>
         </div>
       `;
     }

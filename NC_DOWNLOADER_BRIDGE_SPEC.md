@@ -24,11 +24,11 @@ Este contrato conecta **Browser NC (PC y Android)** directamente con el **Descar
   "sourceApp": "BrowserNC-Desktop | BrowserNC-Android",
   "timestamp": 1795570000000,
   "jobType": "gallery | batch_links | video | generic_page",
-  "site": "3hentai | hitomi | nhentai | youtube | ...",
+  "site": "gallery | manga | youtube | generic",
   "gallery": {
     "id": "543210",
-    "url": "https://es.3hentai.net/d/543210",
-    "metadataJsUrl": "https://ltn.gold-usergeneratedcontent.net/galleries/543210.js",
+    "url": "https://example.com/gallery/543210",
+    "metadataJsUrl": "https://cdn.example.com/galleries/543210.js",
     "title": "Título limpio de la galería",
     "sanitizedFolderName": "Título limpio de la galería",
     "language": "spanish",
@@ -38,8 +38,8 @@ Este contrato conecta **Browser NC (PC y Android)** directamente con el **Descar
     "pages": [
       {
         "page": 1,
-        "url": "https://s1.3hentai.net/d543210/1.jpg",
-        "hash": "opcional_para_hitomi",
+        "url": "https://cdn.example.com/gallery/543210/1.jpg",
+        "hash": "opcional_para_cdn",
         "name": "001.jpg",
         "haswebp": true,
         "hasavif": false,
@@ -49,10 +49,10 @@ Este contrato conecta **Browser NC (PC y Android)** directamente con el **Descar
     ]
   },
   "batchUrls": [
-    "https://es.3hentai.net/d/543210"
+    "https://example.com/gallery/543210"
   ],
   "session": {
-    "referer": "https://es.3hentai.net/d/543210",
+    "referer": "https://example.com/gallery/543210",
     "userAgent": "Mozilla/5.0 ...",
     "cookies": "cf_clearance=...; sessionid=..."
   }
