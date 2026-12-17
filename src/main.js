@@ -3602,7 +3602,7 @@ ipcMain.handle('nc:export-bookmarks', async (_e, format = 'html', opts = {}) => 
   return { ok: true, filePath: res.filePath };
 });
 
-// --- Puente Estructurado 3Hentai / Hitomi.la / NHentai -> Descargador Externo (nc.downloader.job.v1) ---
+// --- Puente Estructurado de Galerías -> Descargador Externo (nc.downloader.job.v1) ---
 ipcMain.handle('nc:set-external-downloader-url', (_e, urlStr) => {
   state.externalDownloaderEndpoint = String(urlStr || 'http://127.0.0.1:8765').trim().replace(/\/+$/, '');
   saveSessionToDisk();
@@ -3664,7 +3664,7 @@ ipcMain.handle('nc:bridge-gallery-job', async (_e, { mode = 'send' } = {}) => {
     if (mode === 'local_download') {
       const pages = job.gallery && Array.isArray(job.gallery.pages) ? job.gallery.pages.filter((p) => p.url && /^https?:\/\//i.test(p.url)) : [];
       if (pages.length === 0) {
-        return { ok: false, message: '⚠️ Abre una galería de 3hentai, Hitomi (lector) o NHentai, o usa 📋 Cola' };
+        return { ok: false, message: '⚠️ Abre una galería compatible en la pestaña activa, o usa 📋 Cola' };
       }
       const folderName = (job.gallery.sanitizedFolderName || `Galeria_${job.gallery.id}`).replace(/[\\/:*?"<>|]+/g, '_');
       const outDir = path.join(state.downloadsDir || app.getPath('downloads'), folderName);
