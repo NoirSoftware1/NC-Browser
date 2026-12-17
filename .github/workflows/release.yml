@@ -31,7 +31,7 @@ jobs:
         run: npm ci
 
       - name: Build Linux (.AppImage & .deb)
-        run: npm run build:linux
+        run: npx electron-builder --linux AppImage deb --publish never
 
       - name: Upload Linux installers to GitHub Release
         uses: softprops/action-gh-release@v2
