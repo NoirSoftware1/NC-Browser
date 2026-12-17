@@ -377,8 +377,8 @@ function renderGroupsStrip() {
         hubFilterGroupId = hubFilterGroupId === grp.id ? 'ALL' : grp.id;
         renderGroupsStrip();
         renderTabCommandHub();
-      } else if (currentState.hideOtherGroupsInBar) {
-        // Si están ocultos los demás grupos, hacer clic en el grupo actual abre el selector rápido de grupos
+      } else if (currentState.hideOtherGroupsInBar || isSelected) {
+        // Hacer clic en el grupo actual (o si los demás están ocultos) abre el Centro de Grupos & Buscar
         openTabHub(true);
       } else {
         window.ncBrowser.switchGroup(grp.id);

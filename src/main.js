@@ -8,7 +8,7 @@
  *  - Conector Nativo para IA Local (LM Studio / Ollama) o API Externa (NC AI)
  */
 
-const { app, BrowserWindow, WebContentsView, ipcMain, session, Menu, globalShortcut, clipboard, shell, dialog } = require('electron');
+const { app, BrowserWindow, WebContentsView, ipcMain, session, Menu, globalShortcut, clipboard, shell, dialog, net } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const http = require('http');
@@ -684,7 +684,8 @@ async function initFullAdblockEngine() {
 
   try {
     // Descargar y compilar las listas completas (EasyList, EasyPrivacy, uBlock Filters, Peter Lowe, Fanboy Annoyances)
-    blocker = await ElectronBlocker.fromPrebuiltFull(fetch);
+    const nativeFetch = (url, opts) => (net && typeof net.fetch === 'function' ? net.fetch(url, opts) : fetch(url, opts));
+    blocker = await ElectronBlocker.fromPrebuiltFull(nativeFetch);
     try {
       const serialized = blocker.serialize();
       fs.writeFileSync(ADBLOCK_ENGINE_CACHE, Buffer.from(serialized));
