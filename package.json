@@ -31,7 +31,8 @@
         "AppImage",
         "deb"
       ],
-      "category": "Network;WebBrowser"
+      "category": "Network;WebBrowser",
+      "maintainer": "noir.1. <NoirSoftware1@users.noreply.github.com>"
     }
   },
   "keywords": [
@@ -42,7 +43,9 @@
     "zero-ram",
     "ai"
   ],
-  "author": "noir.1.",
+  "author": "noir.1. <NoirSoftware1@users.noreply.github.com>",
+  "homepage": "https://github.com/NoirSoftware1/NC-Browser",
+  "repository": "https://github.com/NoirSoftware1/NC-Browser",
   "license": "SEE LICENSE IN LICENSE",
   "dependencies": {
     "@cliqz/adblocker-electron": "^1.28.4",
