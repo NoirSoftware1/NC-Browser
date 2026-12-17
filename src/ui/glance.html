@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>NC Glance — Browser NC</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    body {
+      height: 100vh;
+      width: 100vw;
+      background: linear-gradient(135deg, #0d101b 0%, #161124 100%);
+      border: 1.5px solid rgba(168, 85, 247, 0.45);
+      border-radius: 12px;
+      overflow: hidden;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      color: #f1f5f9;
+    }
+    .glance-bar {
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px;
+      gap: 8px;
+      background: rgba(18, 21, 34, 0.92);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      -webkit-app-region: drag;
+    }
+    .glance-info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow: hidden;
+      flex: 1;
+    }
+    .glance-pill {
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(168, 85, 247, 0.25));
+      border: 1px solid rgba(168, 85, 247, 0.45);
+      color: #e9d5ff;
+      white-space: nowrap;
+    }
+    .glance-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: #cbd5e1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .glance-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      -webkit-app-region: no-drag;
+    }
+    button {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #f1f5f9;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    button:hover {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: #38bdf8;
+    }
+    .btn-promote {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.22), rgba(56, 189, 248, 0.22));
+      border-color: rgba(56, 189, 248, 0.5);
+      color: #bae6fd;
+    }
+    .btn-close:hover {
+      background: rgba(239, 68, 68, 0.28);
+      border-color: #ef4444;
+      color: #fecaca;
+    }
+  </style>
+</head>
+<body>
+  <div class="glance-bar">
+    <div class="glance-info">
+      <span class="glance-pill">👁️ NC Glance</span>
+      <span class="glance-title" id="glance-title">Cargando vista rápida...</span>
+    </div>
+    <div class="glance-actions">
+      <button id="btn-copy">🔗 Copiar URL</button>
+      <button id="btn-promote" class="btn-promote" title="Convertir en pestaña completa justo al lado">↗ Abrir en Pestaña al Lado</button>
+      <button id="btn-close" class="btn-close" title="Cerrar vistazo (Esc)">✕</button>
+    </div>
+  </div>
+  <script>
+    const titleEl = document.getElementById('glance-title');
+    window.ncBrowser.onGlanceMeta((meta) => {
+      titleEl.textContent = (meta.title ? meta.title + ' — ' : '') + (meta.url || '');
+    });
+    document.getElementById('btn-copy').addEventListener('click', async (e) => {
+      await window.ncBrowser.glanceAction('copy');
+      e.target.textContent = '✅ Copiada';
+      setTimeout(() => { e.target.textContent = '🔗 Copiar URL'; }, 1000);
+    });
+    document.getElementById('btn-promote').addEventListener('click', () => {
+      window.ncBrowser.glanceAction('promote-tab');
+    });
+    document.getElementById('btn-close').addEventListener('click', () => {
+      window.ncBrowser.glanceAction('close');
+    });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') window.ncBrowser.glanceAction('close');
+    });
+  </script>
+</body>
+</html>

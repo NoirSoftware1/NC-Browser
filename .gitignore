@@ -1,0 +1,24 @@
+# Dependencias y compilaciones
+node_modules/
+dist/
+out/
+build/
+release/
+
+# Archivos comprimidos y accesos directos locales
+*.rar
+*.zip
+*.7z
+*.lnk
+
+# Logs y temporales
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Variables de entorno y datos locales de sesión
+.env
+.env.local
+user-data/

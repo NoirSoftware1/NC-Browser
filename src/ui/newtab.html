@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Nueva Pestaña — Browser NC</title>
+  <link rel="icon" href="../assets/browser-nc-v2.ico" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 18% 22%, rgba(56, 189, 248, 0.16), transparent 42%),
+        radial-gradient(circle at 82% 76%, rgba(255, 42, 133, 0.16), transparent 44%),
+        radial-gradient(circle at 50% 50%, rgba(168, 85, 247, 0.08), transparent 60%),
+        #0b0c10;
+      color: #f1f5f9;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 20px;
+      overflow-x: hidden;
+    }
+
+    .clock-box {
+      text-align: center;
+      margin-bottom: 18px;
+    }
+    .clock-time {
+      font-size: 54px;
+      font-weight: 800;
+      letter-spacing: -2px;
+      line-height: 1;
+      background: linear-gradient(90deg, #ffffff 0%, #bae6fd 55%, #f9a8d4 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 10px 30px rgba(56, 189, 248, 0.2);
+    }
+    .clock-date {
+      margin-top: 6px;
+      font-size: 13px;
+      color: #94a3b8;
+      text-transform: capitalize;
+      letter-spacing: 0.4px;
+    }
+
+    .nc-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .nc-logo {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      object-fit: cover;
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.4);
+    }
+    .nc-brand-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: #e2e8f0;
+    }
+    .nc-pill {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: #6ee7b7;
+    }
+
+    .search-wrap {
+      width: 100%;
+      max-width: 660px;
+      display: flex;
+      align-items: center;
+      background: rgba(18, 22, 34, 0.88);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 16px;
+      padding: 6px 8px 6px 12px;
+      gap: 8px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .search-wrap:focus-within {
+      border-color: #ff2a85;
+      box-shadow: 0 0 0 3px rgba(255, 42, 133, 0.2), 0 16px 40px rgba(0, 0, 0, 0.6);
+    }
+    .engine-select {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #e2e8f0;
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      outline: none;
+      cursor: pointer;
+    }
+    .engine-select option {
+      background: #121521;
+      color: #fff;
+    }
+    .search-wrap input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #fff;
+      font-size: 15px;
+      padding: 8px 4px;
+    }
+    .search-wrap button[type="submit"] {
+      background: linear-gradient(135deg, #38bdf8, #a855f7, #ff2a85);
+      border: none;
+      color: #fff;
+      font-weight: 700;
+      font-size: 13px;
+      padding: 9px 20px;
+      border-radius: 11px;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .search-wrap button[type="submit"]:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 16px rgba(255, 42, 133, 0.4);
+    }
+
+    .shortcuts-header {
+      width: 100%;
+      max-width: 660px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 28px;
+      margin-bottom: 10px;
+      font-size: 12px;
+      color: #94a3b8;
+      font-weight: 700;
+    }
+    .add-shortcut-btn {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #cbd5e1;
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .add-shortcut-btn:hover {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: rgba(56, 189, 248, 0.45);
+      color: #fff;
+    }
+
+    .quick-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+      gap: 11px;
+      width: 100%;
+      max-width: 660px;
+    }
+    .quick-card {
+      position: relative;
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.02));
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 14px;
+      padding: 14px 10px;
+      text-align: center;
+      text-decoration: none;
+      color: #e2e8f0;
+      font-size: 12px;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      transition: all 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .quick-card:hover {
+      background: linear-gradient(145deg, rgba(56, 189, 248, 0.16), rgba(255, 42, 133, 0.12));
+      border-color: rgba(56, 189, 248, 0.55);
+      transform: translateY(-3px);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4);
+      color: #fff;
+    }
+    .quick-card span.ico {
+      font-size: 22px;
+    }
+    .quick-del {
+      position: absolute;
+      top: 5px;
+      right: 6px;
+      background: rgba(0, 0, 0, 0.55);
+      border: none;
+      color: #94a3b8;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      font-size: 10px;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+    .quick-card:hover .quick-del {
+      display: flex;
+    }
+    .quick-del:hover {
+      background: #ef4444;
+      color: #fff;
+    }
+  </style>
+</head>
+<body>
+  <div class="clock-box">
+    <div class="clock-time" id="nc-clock">--:--</div>
+    <div class="clock-date" id="nc-date">Cargando fecha...</div>
+  </div>
+
+  <div class="nc-brand">
+    <img class="nc-logo" src="../assets/browser-nc.png" alt="Browser NC" />
+    <div class="nc-brand-title">Browser NC</div>
+    <span class="nc-pill">Zero-RAM · Privacidad Extrema</span>
+  </div>
+
+  <form class="search-wrap" id="nc-search-form">
+    <select class="engine-select" id="nc-engine">
+      <option value="https://search.brave.com/search?q=">🦁 Brave</option>
+      <option value="https://duckduckgo.com/?q=">🦆 DuckDuckGo</option>
+      <option value="https://www.google.com/search?q=">🔍 Google</option>
+      <option value="https://www.youtube.com/results?search_query=">▶️ YouTube</option>
+      <option value="https://github.com/search?q=">🐙 GitHub</option>
+    </select>
+    <input type="text" id="nc-q" placeholder="Busca en la web o escribe una URL..." autofocus />
+    <button type="submit">Buscar</button>
+  </form>
+
+  <div class="shortcuts-header">
+    <span>⚡ Accesos Rápidos</span>
+    <button class="add-shortcut-btn" id="btn-add-shortcut" type="button">+ Añadir Sitio</button>
+  </div>
+
+  <div class="quick-grid" id="nc-quick-grid"></div>
+
+  <script>
+    function updateClock() {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      document.getElementById('nc-clock').textContent = `${hh}:${mm}`;
+      document.getElementById('nc-date').textContent = now.toLocaleDateString('es-ES', {
+        weekday: 'long', day: 'numeric', month: 'long'
+      });
+    }
+    updateClock();
+    setInterval(updateClock, 10000);
+
+    const DEFAULT_SHORTCUTS = [
+      { name: 'YouTube', url: 'https://www.youtube.com', icon: '▶️' },
+      { name: 'GitHub', url: 'https://github.com', icon: '🐙' },
+      { name: 'JKAnime', url: 'https://jkanime.net', icon: '🎌' },
+      { name: 'Brave Search', url: 'https://search.brave.com', icon: '🦁' },
+      { name: 'Wikipedia', url: 'https://es.wikipedia.org', icon: '📚' }
+    ];
+
+    function loadShortcuts() {
+      try {
+        const raw = localStorage.getItem('nc_newtab_shortcuts');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        }
+      } catch (e) {}
+      return [...DEFAULT_SHORTCUTS];
+    }
+
+    function saveShortcuts(list) {
+      try { localStorage.setItem('nc_newtab_shortcuts', JSON.stringify(list)); } catch (e) {}
+    }
+
+    function renderShortcuts() {
+      const grid = document.getElementById('nc-quick-grid');
+      const list = loadShortcuts();
+      grid.innerHTML = '';
+      list.forEach((item, idx) => {
+        const a = document.createElement('a');
+        a.className = 'quick-card';
+        a.href = item.url;
+        a.innerHTML = `
+          <button class="quick-del" title="Quitar" type="button">✕</button>
+          <span class="ico">${item.icon || '🌐'}</span>
+          <span>${item.name}</span>
+        `;
+        a.querySelector('.quick-del').addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const updated = loadShortcuts().filter((_, i) => i !== idx);
+          saveShortcuts(updated);
+          renderShortcuts();
+        });
+        grid.appendChild(a);
+      });
+    }
+
+    renderShortcuts();
+
+    document.getElementById('btn-add-shortcut').addEventListener('click', () => {
+      const name = prompt('Nombre del sitio (ej. Twitch):');
+      if (!name || !name.trim()) return;
+      let url = prompt('URL del sitio (ej. https://www.twitch.tv):');
+      if (!url || !url.trim()) return;
+      url = url.trim();
+      if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+      const icon = prompt('Emoji o icono (opcional):', '🌐') || '🌐';
+      const list = loadShortcuts();
+      list.push({ name: name.trim(), url, icon: icon.trim() });
+      saveShortcuts(list);
+      renderShortcuts();
+    });
+
+    document.getElementById('nc-search-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const q = document.getElementById('nc-q').value.trim();
+      if (!q) return;
+      if (/^(https?:\/\/)/i.test(q)) {
+        window.location.href = q;
+      } else if (!q.includes(' ') && /^([a-zA-Z0-9-]+\.)+[a-zA-Z]{2,}/.test(q)) {
+        window.location.href = 'https://' + q;
+      } else {
+        const base = document.getElementById('nc-engine').value;
+        window.location.href = base + encodeURIComponent(q);
+      }
+    });
+  </script>
+</body>
+</html>

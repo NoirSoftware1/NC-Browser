@@ -1,0 +1,55 @@
+{
+  "name": "browser-nc",
+  "version": "1.0.0",
+  "description": "Browser NC - Navegador ultra privado con Escudos avanzados, Hibernación Zero-RAM de Grupos de Pestañas e IA local integrada",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "build:exe": "electron-builder --win nsis portable zip",
+    "build:linux": "electron-builder --linux AppImage deb"
+  },
+  "build": {
+    "appId": "com.browsernc.app",
+    "productName": "Browser NC",
+    "files": [
+      "src/**/*",
+      "package.json",
+      "LICENSE"
+    ],
+    "win": {
+      "icon": "src/assets/browser-nc-v2.ico",
+      "target": [
+        "nsis",
+        "portable",
+        "zip"
+      ]
+    },
+    "linux": {
+      "icon": "src/assets/browser-nc.png",
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Network;WebBrowser"
+    }
+  },
+  "keywords": [
+    "browser",
+    "privacy",
+    "adblock",
+    "tab-groups",
+    "zero-ram",
+    "ai"
+  ],
+  "author": "noir.1.",
+  "license": "SEE LICENSE IN LICENSE",
+  "dependencies": {
+    "@cliqz/adblocker-electron": "^1.28.4",
+    "cross-fetch": "^4.0.0"
+  },
+  "devDependencies": {
+    "electron": "^34.2.0",
+    "electron-builder": "^26.18.0"
+  }
+}

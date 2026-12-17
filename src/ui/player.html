@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>NC Cinema & Audio Player</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      height: 100vh;
+      width: 100vw;
+      background: radial-gradient(circle at top right, rgba(168, 85, 247, 0.14), transparent 50%), #090b11;
+      color: #f1f5f9;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      display: flex;
+      flex-direction: column;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      overflow: hidden;
+    }
+    .titlebar {
+      height: 38px;
+      background: rgba(15, 19, 30, 0.95);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px;
+      -webkit-app-region: drag;
+      user-select: none;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      overflow: hidden;
+    }
+    .brand-badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #38bdf8, #a855f7, #ff2a85);
+      color: #fff;
+      font-size: 10.5px;
+    }
+    #media-title {
+      color: #cbd5e1;
+      font-weight: 600;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 380px;
+    }
+    .win-btns {
+      display: flex;
+      gap: 5px;
+      -webkit-app-region: no-drag;
+    }
+    .btn {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #e2e8f0;
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.14s;
+    }
+    .btn:hover { background: rgba(56, 189, 248, 0.2); border-color: #38bdf8; color: #fff; }
+    .btn.active { background: rgba(255, 42, 133, 0.25); border-color: #ff2a85; color: #fff; }
+    .btn-danger:hover { background: rgba(239, 68, 68, 0.3); border-color: #ef4444; }
+
+    .main-area {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+    }
+    .stage {
+      flex: 1;
+      background: #000;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    video {
+      width: 100%;
+      height: 100%;
+      max-height: 100%;
+      outline: none;
+      background: #000;
+    }
+    .playlist-drawer {
+      width: 240px;
+      background: rgba(14, 17, 26, 0.98);
+      border-left: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      flex-direction: column;
+      padding: 8px;
+      gap: 6px;
+    }
+    .playlist-drawer.hidden { display: none; }
+    .pl-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .pl-item {
+      padding: 7px 8px;
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      cursor: pointer;
+      font-size: 11px;
+    }
+    .pl-item:hover { background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.4); }
+    .pl-badge { font-size: 9.5px; color: #7dd3fc; font-weight: 800; display: block; margin-bottom: 2px; }
+    .pl-name { color: #f1f5f9; word-break: break-word; line-height: 1.25; }
+
+    .controls-deck {
+      background: rgba(15, 19, 30, 0.96);
+      border-top: 1px solid rgba(255, 255, 255, 0.09);
+      padding: 7px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .ctrl-group {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    select, input[type="text"] {
+      background: #090b11;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #fff;
+      border-radius: 6px;
+      padding: 3px 6px;
+      font-size: 11px;
+      outline: none;
+    }
+    input[type="range"] { width: 75px; accent-color: #ff2a85; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="titlebar">
+    <div class="brand">
+      <span class="brand-badge">🎬 NC PLAYER</span>
+      <span id="media-title">Selecciona un video/audio o pega un stream</span>
+    </div>
+    <div class="win-btns">
+      <button id="btn-open-local" class="btn" title="Abrir archivo MP4/MP3/WebM local">📂 Archivo</button>
+      <button id="btn-toggle-pl" class="btn active" title="Mostrar/Ocultar lista de descargas y streams">📜 Lista</button>
+      <button id="btn-pin" class="btn active" title="Mantener siempre visible encima">📌 Pin</button>
+      <button id="btn-min" class="btn" title="Minimizar">—</button>
+      <button id="btn-close" class="btn btn-danger" title="Cerrar">✕</button>
+    </div>
+  </div>
+
+  <div class="main-area">
+    <div class="stage">
+      <video id="nc-video" controls autoplay playsinline crossorigin="anonymous"></video>
+      <input id="hidden-file-picker" type="file" accept="video/*,audio/*,.mkv,.mp4,.webm,.mp3,.m4a" style="display:none;" />
+    </div>
+    <aside id="playlist-drawer" class="playlist-drawer">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong style="font-size:11px; color:#bae6fd;">📡 Streams & Descargas</strong>
+        <button id="btn-refresh-pl" class="btn" style="padding:2px 6px;">↻</button>
+      </div>
+      <div style="display:flex; gap:4px;">
+        <input id="custom-url-input" type="text" placeholder="Pegar URL .mp4/.m3u8..." style="flex:1;" />
+        <button id="btn-play-url" class="btn">▶</button>
+      </div>
+      <div id="pl-list" class="pl-list"></div>
+    </aside>
+  </div>
+
+  <div class="controls-deck">
+    <div class="ctrl-group">
+      <button id="btn-back10" class="btn">⏪ 10s</button>
+      <button id="btn-fwd10" class="btn">10s ⏩</button>
+      <span style="font-size:11px; color:#94a3b8; margin-left:4px;">⚡ Vel:</span>
+      <select id="sel-speed">
+        <option value="0.5">0.5x</option>
+        <option value="0.75">0.75x</option>
+        <option value="1" selected>1.0x</option>
+        <option value="1.25">1.25x</option>
+        <option value="1.5">1.5x</option>
+        <option value="2">2.0x</option>
+        <option value="2.5">2.5x</option>
+        <option value="3">3.0x</option>
+      </select>
+    </div>
+
+    <div class="ctrl-group">
+      <span style="font-size:11px; color:#f472b6;" title="Amplificador WebAudio hasta 300%">🔊 Boost:</span>
+      <input id="rng-boost" type="range" min="100" max="300" step="10" value="100" />
+      <span id="lbl-boost" style="font-size:11px; font-weight:700; min-width:34px;">100%</span>
+    </div>
+
+    <div class="ctrl-group">
+      <button id="btn-loop-ab" class="btn" title="Repetir fragmento A-B">🔁 A-B</button>
+      <button id="btn-snap" class="btn" title="Guardar captura exacta del fotograma">📸 Frame</button>
+      <button id="btn-pip" class="btn" title="Picture-in-Picture">📺 PiP</button>
+    </div>
+  </div>
+
+  <script>
+    const video = document.getElementById('nc-video');
+    const titleEl = document.getElementById('media-title');
+    const plList = document.getElementById('pl-list');
+    const plDrawer = document.getElementById('playlist-drawer');
+
+    // WebAudio GainNode para amplificar volumen hasta 300%
+    let audioCtx = null;
+    let gainNode = null;
+    function ensureAudioBoost() {
+      if (audioCtx) return;
+      try {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const src = audioCtx.createMediaElementSource(video);
+        gainNode = audioCtx.createGain();
+        src.connect(gainNode);
+        gainNode.connect(audioCtx.destination);
+      } catch (e) {}
+    }
+
+    document.getElementById('rng-boost').addEventListener('input', (e) => {
+      ensureAudioBoost();
+      const val = Number(e.target.value) || 100;
+      document.getElementById('lbl-boost').textContent = val + '%';
+      if (gainNode) gainNode.gain.value = val / 100;
+    });
+
+    document.getElementById('sel-speed').addEventListener('change', (e) => {
+      video.playbackRate = parseFloat(e.target.value) || 1;
+    });
+
+    document.getElementById('btn-back10').addEventListener('click', () => { video.currentTime = Math.max(0, video.currentTime - 10); });
+    document.getElementById('btn-fwd10').addEventListener('click', () => { video.currentTime = Math.min(video.duration || Infinity, video.currentTime + 10); });
+
+    // Bucle A-B
+    let loopA = null, loopB = null;
+    const btnLoop = document.getElementById('btn-loop-ab');
+    btnLoop.addEventListener('click', () => {
+      if (loopA === null) {
+        loopA = video.currentTime;
+        btnLoop.textContent = '🔁 A fijado';
+        btnLoop.classList.add('active');
+      } else if (loopB === null) {
+        loopB = Math.max(loopA + 0.5, video.currentTime);
+        btnLoop.textContent = '🔁 A-B Activo';
+      } else {
+        loopA = null; loopB = null;
+        btnLoop.textContent = '🔁 A-B';
+        btnLoop.classList.remove('active');
+      }
+    });
+    video.addEventListener('timeupdate', () => {
+      if (loopA !== null && loopB !== null && video.currentTime >= loopB) {
+        video.currentTime = loopA;
+      }
+    });
+
+    // Capturar fotograma limpio del video
+    document.getElementById('btn-snap').addEventListener('click', () => {
+      if (!video.videoWidth) return;
+      const c = document.createElement('canvas');
+      c.width = video.videoWidth;
+      c.height = video.videoHeight;
+      c.getContext('2d').drawImage(video, 0, 0);
+      const a = document.createElement('a');
+      a.href = c.toDataURL('image/png');
+      a.download = `NC_Frame_${Date.now()}.png`;
+      a.click();
+    });
+
+    document.getElementById('btn-pip').addEventListener('click', async () => {
+      try {
+        if (document.pictureInPictureElement) await document.exitPictureInPicture();
+        else await video.requestPictureInPicture();
+      } catch (e) {}
+    });
+
+    function loadMediaItem(url, title) {
+      if (!url) return;
+      video.src = url;
+      video.playbackRate = parseFloat(document.getElementById('sel-speed').value) || 1;
+      video.play().catch(() => {});
+      titleEl.textContent = title || url;
+    }
+
+    async function refreshPlaylist() {
+      const data = await window.ncBrowser.getPlayerPlaylist();
+      const items = (data && data.items) || [];
+      if (items.length === 0) {
+        plList.innerHTML = '<small style="color:#64748b; padding:6px;">No hay videos descargados ni streams activos aún.</small>';
+        return;
+      }
+      plList.innerHTML = items.map((it, idx) => `
+        <div class="pl-item" data-idx="${idx}">
+          <span class="pl-badge">${it.badge}</span>
+          <div class="pl-name">${it.title.replace(/</g, '&lt;')}</div>
+        </div>
+      `).join('');
+      plList.querySelectorAll('.pl-item').forEach((el) => {
+        el.addEventListener('click', () => {
+          const item = items[Number(el.getAttribute('data-idx'))];
+          if (item) loadMediaItem(item.url, item.title);
+        });
+      });
+      if (!video.src && items[0]) {
+        loadMediaItem(items[0].url, items[0].title);
+      }
+    }
+
+    window.ncBrowser.onPlayerLoadMedia((m) => {
+      if (m && m.url) loadMediaItem(m.url, m.title);
+      refreshPlaylist();
+    });
+
+    document.getElementById('btn-refresh-pl').addEventListener('click', refreshPlaylist);
+    document.getElementById('btn-play-url').addEventListener('click', () => {
+      const u = document.getElementById('custom-url-input').value.trim();
+      if (u) loadMediaItem(u, u);
+    });
+    document.getElementById('btn-open-local').addEventListener('click', () => {
+      document.getElementById('hidden-file-picker').click();
+    });
+    document.getElementById('hidden-file-picker').addEventListener('change', (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (f) loadMediaItem(URL.createObjectURL(f), f.name);
+    });
+    document.getElementById('btn-toggle-pl').addEventListener('click', (e) => {
+      plDrawer.classList.toggle('hidden');
+      e.currentTarget.classList.toggle('active', !plDrawer.classList.contains('hidden'));
+    });
+    document.getElementById('btn-pin').addEventListener('click', async (e) => {
+      const r = await window.ncBrowser.playerWindowControl('toggle-pin');
+      e.currentTarget.classList.toggle('active', Boolean(r && r.pinned));
+    });
+    document.getElementById('btn-min').addEventListener('click', () => window.ncBrowser.playerWindowControl('minimize'));
+    document.getElementById('btn-close').addEventListener('click', () => window.ncBrowser.playerWindowControl('close'));
+
+    refreshPlaylist();
+  </script>
+</body>
+</html>

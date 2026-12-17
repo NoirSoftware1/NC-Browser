@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Historial de descargas recientes</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: #14161f;
+      color: #f1f5f9;
+      height: 100vh;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
+    }
+    .hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px 15px 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .hdr h4 {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #f8fafc;
+      letter-spacing: 0.1px;
+    }
+    .close-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.04);
+      color: #cbd5e1;
+      font-size: 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s;
+    }
+    .close-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+    }
+    .list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .list::-webkit-scrollbar { width: 5px; }
+    .list::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.3); border-radius: 99px; }
+    .item {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 9px 10px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.14s ease;
+      position: relative;
+    }
+    .item:hover {
+      background: rgba(255, 255, 255, 0.065);
+    }
+    .file-ico {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: linear-gradient(145deg, rgba(56, 189, 248, 0.15), rgba(168, 85, 247, 0.12));
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+    .meta {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .name {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #f8fafc;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .sub {
+      font-size: 11px;
+      color: #94a3b8;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .bar {
+      width: 100%;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.09);
+      border-radius: 99px;
+      overflow: hidden;
+      margin-top: 2px;
+    }
+    .bar > span {
+      display: block;
+      height: 100%;
+      background: linear-gradient(90deg, #38bdf8, #10b981);
+      transition: width 0.2s ease;
+    }
+    .quick-acts {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      opacity: 0;
+      transition: opacity 0.14s;
+    }
+    .item:hover .quick-acts {
+      opacity: 1;
+    }
+    .q-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(15, 23, 42, 0.85);
+      color: #e2e8f0;
+      font-size: 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .q-btn:hover {
+      border-color: #38bdf8;
+      color: #fff;
+    }
+    .empty {
+      padding: 26px 14px;
+      text-align: center;
+      color: #94a3b8;
+      font-size: 12px;
+    }
+    .ftr {
+      padding: 10px 15px;
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      color: #cbd5e1;
+      transition: background 0.14s, color 0.14s;
+    }
+    .ftr:hover {
+      background: rgba(255, 255, 255, 0.05);
+      color: #fff;
+    }
+  </style>
+</head>
+<body>
+  <div class="hdr">
+    <h4>Historial de descargas recientes</h4>
+    <button id="btn-close" class="close-btn" title="Cerrar">✕</button>
+  </div>
+
+  <div id="recent-list" class="list"></div>
+
+  <div id="btn-full-history" class="ftr">
+    <span>Historial de descargas completo</span>
+    <span style="font-size:14px; color:#94a3b8;">↗</span>
+  </div>
+
+  <script>
+    const listEl = document.getElementById('recent-list');
+    const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+    const isMedia = (it) => {
+      const f = String(it?.format || '').toLowerCase();
+      const n = String(it?.savePath || it?.title || '').toLowerCase();
+      return /^(mp4|webm|mkv|mov|avi|m4v|mp3|m4a|wav|ogg|flac)$/.test(f) || /\.(mp4|webm|mkv|mov|avi|m4v|mp3|m4a|wav|ogg|flac)$/.test(n);
+    };
+
+    const iconFor = (it) => {
+      const f = String(it?.format || '').toLowerCase();
+      const n = String(it?.savePath || it?.title || '').toLowerCase();
+      if (/^(mp3|m4a|wav|ogg|flac)$/.test(f) || /\.(mp3|m4a|wav|ogg|flac)$/.test(n)) return '🎵';
+      if (isMedia(it)) return '🎬';
+      if (/^(jpg|jpeg|jfif|png|webp|gif|svg|avif)$/.test(f) || /\.(jpg|jpeg|jfif|png|webp|gif|svg|avif)$/.test(n)) return '🖼️';
+      if (/^(exe|msi|apk|deb|rpm|dmg)$/.test(f) || /\.(exe|msi|apk|deb|rpm|dmg)$/.test(n)) return '📦';
+      if (/^(zip|rar|7z|tar|gz)$/.test(f) || /\.(zip|rar|7z|tar|gz)$/.test(n)) return '🗜️';
+      return '📄';
+    };
+
+    function render(data) {
+      const items = (data && Array.isArray(data.items)) ? data.items.slice(0, 6) : [];
+      if (items.length === 0) {
+        listEl.innerHTML = '<div class="empty">Aún no hay descargas recientes en esta sesión.</div>';
+        return;
+      }
+      listEl.innerHTML = items.map((it) => {
+        const done = it.status === 'completed';
+        const active = it.status === 'downloading';
+        const failed = it.status === 'failed';
+        const pct = Math.max(0, Math.min(100, Number(it.progress) || 0));
+        let subTxt = '';
+        if (done) {
+          const cleanSize = (it.speedText && !it.speedText.includes('Completado')) ? it.speedText : '';
+          subTxt = cleanSize ? `${esc(cleanSize)} · Hecho` : 'Hecho';
+        } else if (active) {
+          subTxt = `${esc(it.speedText || 'Descargando...')} (${pct}%)`;
+        } else if (failed) {
+          subTxt = '<span style="color:#fda4af;">Error · Clic para reintentar</span>';
+        } else {
+          subTxt = 'En pausa';
+        }
+
+        return `
+          <div class="item" data-item-id="${esc(it.id)}" data-status="${esc(it.status)}">
+            <div class="file-ico">${iconFor(it)}</div>
+            <div class="meta">
+              <div class="name" title="${esc(it.title)}">${esc(it.title)}</div>
+              <div class="sub">${subTxt}</div>
+              ${active ? `<div class="bar"><span style="width:${pct}%"></span></div>` : ''}
+            </div>
+            <div class="quick-acts">
+              ${done && isMedia(it) ? `<button class="q-btn" data-act="player" data-id="${esc(it.id)}" title="Abrir en NC Player">🎬</button>` : ''}
+              ${done ? `<button class="q-btn" data-act="folder" data-id="${esc(it.id)}" title="Mostrar en carpeta">📂</button>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      listEl.querySelectorAll('.item').forEach((row) => {
+        row.addEventListener('click', (e) => {
+          if (e.target.closest('.q-btn')) return;
+          const id = row.getAttribute('data-item-id');
+          const st = row.getAttribute('data-status');
+          if (st === 'completed') {
+            window.ncBrowser.openDownloadedFile(id);
+            window.ncBrowser.recentPopoverAction('close');
+          } else if (st === 'failed' || st === 'paused') {
+            window.ncBrowser.resumeOrRetryDownload(id);
+          }
+        });
+      });
+
+      listEl.querySelectorAll('[data-act="folder"]').forEach((b) => {
+        b.addEventListener('click', (e) => {
+          e.stopPropagation();
+          window.ncBrowser.showDownloadInFolder(b.getAttribute('data-id'));
+          window.ncBrowser.recentPopoverAction('close');
+        });
+      });
+
+      listEl.querySelectorAll('[data-act="player"]').forEach((b) => {
+        b.addEventListener('click', (e) => {
+          e.stopPropagation();
+          window.ncBrowser.openMediaPlayer({ downloadId: b.getAttribute('data-id') });
+          window.ncBrowser.recentPopoverAction('close');
+        });
+      });
+    }
+
+    document.getElementById('btn-close').addEventListener('click', () => {
+      window.ncBrowser.recentPopoverAction('close');
+    });
+
+    document.getElementById('btn-full-history').addEventListener('click', () => {
+      window.ncBrowser.recentPopoverAction('open-full');
+    });
+
+    window.ncBrowser.onDownloadsUpdate((d) => render(d));
+    window.ncBrowser.getDownloads().then((d) => render(d));
+  </script>
+</body>
+</html>

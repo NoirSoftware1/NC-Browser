@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Browser NC — Privacidad Extrema + Zero-RAM</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="dock-top">
+  <!-- ====================================================================
+       1. BARRA DE NAVEGACIÓN PRINCIPAL LIMPIA Y MINIMALISTA (44px)
+       ==================================================================== -->
+  <header class="nc-navbar">
+    <div class="nc-nav-controls">
+      <button id="btn-toggle-profile-rail" class="nc-icon-btn" title="Ocultar / Mostrar barra de Perfiles NC">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+      </button>
+      <button id="btn-toggle-tabbar-min" class="nc-icon-btn" title="Alternar pestañas: Expandidas → Compactas → Ocultas">
+        ◱
+      </button>
+      <button id="btn-back" class="nc-icon-btn" title="Atrás">←</button>
+      <button id="btn-forward" class="nc-icon-btn" title="Adelante">→</button>
+      <button id="btn-reload" class="nc-icon-btn" title="Recargar página">↻</button>
+    </div>
+
+    <!-- Barra de direcciones Ultra-Limpia: Seguridad, URL, Indicador Favorito (si está en favoritos), Botón ☆/⭐, Perfil y RAM -->
+    <form id="omnibox-form" class="nc-omnibox">
+      <span id="omnibox-security-icon" class="nc-security-badge" title="Estado de Protección Activo">🔒</span>
+      <input
+        id="omnibox-input"
+        type="text"
+        autocomplete="off"
+        spellcheck="false"
+        placeholder="Busca en privado o escribe un enlace / atajo (ej. youtube, github, localhost:3000)..."
+      />
+      <!-- Si el sitio actual está en Favoritos, se muestra esta insignia dorada en el enlace -->
+      <span id="omnibox-fav-badge" class="nc-fav-badge hidden" title="Este sitio está guardado en tus Favoritos">⭐ FAVORITO</span>
+      <button type="button" id="btn-bookmark-star" class="omnibox-action-btn" title="Añadir o quitar este enlace de Favoritos (Bookmarks)">☆</button>
+      <span id="omnibox-profile-tag" class="nc-profile-tag" title="Perfil de Privacidad Activo">ESTÁNDAR</span>
+      <span id="omnibox-tab-status" class="nc-tab-state-tag">⚡ EN RAM</span>
+    </form>
+
+    <!-- Acciones Derecha Súper Limpias: Enfoque + NC Player + Descargas Recientes + Centro de Control -->
+    <div class="nc-navbar-right">
+      <button id="btn-zen-compact" class="nc-icon-btn" title="Modo Enfoque Compacto sin bordes (Alt+Z)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
+      </button>
+      <button id="btn-navbar-player" class="nc-icon-btn" title="Abrir Reproductor Integrado NC (Cinema & Audio Boost)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="3"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
+      </button>
+      <button id="btn-recent-downloads" class="nc-icon-btn nc-dl-top-btn" title="Historial de descargas recientes">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/></svg>
+        <span id="navbar-dl-dot" class="nc-dl-top-dot hidden"></span>
+      </button>
+
+      <!-- ICONO ÚNICO DESPLEGABLE PRO (Escudos, Favoritos, Descargas, Vista/Perf, Historial, Bot API y NC AI) -->
+      <button id="btn-master-menu" class="nc-master-btn" title="Centro de Control y Ajustes Pro: Escudos, Favoritos, Descargas, Vista, Historial, Bot e IA">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <span id="master-dl-badge" class="mini-dl-indicator hidden">⬇️ 0%</span>
+        <span id="shields-mini-badge" class="mini-counter">0</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ====================================================================
+       1.5 RAIL DE PERFILES NC (MULTI-NAVEGADOR CON COOKIES Y GRUPOS PROPIOS)
+       ==================================================================== -->
+  <aside id="nc-profile-rail" class="nc-profile-rail" aria-label="Perfiles NC">
+    <div id="profile-rail-list" class="profile-rail-list"></div>
+    <div class="profile-rail-footer">
+      <button id="btn-add-profile" class="profile-rail-add" title="Crear nuevo Perfil NC (espacio independiente con sus propios grupos, pestañas y cookies)">＋</button>
+    </div>
+  </aside>
+
+  <!-- ====================================================================
+       2. BARRA DE GRUPOS Y PESTAÑAS ACOPLABLE (TOP | BOTTOM | LEFT | RIGHT)
+       ==================================================================== -->
+  <nav id="nc-dock-bar" class="nc-tabbar">
+    <div id="groups-strip" class="nc-groups-strip" title="Tus grupos de trabajo"></div>
+
+    <button id="btn-new-group" class="nc-icon-btn nc-btn-sm" title="Crear nuevo grupo de pestañas">
+      +📁
+    </button>
+
+    <button id="btn-new-subgroup-bar" class="nc-icon-btn nc-btn-sm" title="Crear nueva división / subgrupo (ej. sabado, domingo) en esta barra">
+      +🏷️
+    </button>
+    <div id="inline-sub-creator" class="hidden" style="display:inline-flex; align-items:center; gap:4px; background:rgba(15,23,42,0.95); padding:2px 5px; border-radius:6px; border:1px solid #f472b6;">
+      <input id="inline-sub-input" type="text" placeholder="Ej: sabado, domingo..." style="width:110px; background:transparent; border:none; color:#fff; font-size:11px; outline:none;" />
+      <button id="inline-sub-weekdays" class="sub-div-btn" title="Crear Lunes a Domingo de golpe" style="width:auto; padding:0 4px; font-size:10px; color:#38bdf8;">📅7d</button>
+    </div>
+
+    <div class="nc-divider"></div>
+
+    <div id="tabs-strip" class="nc-tabs-strip"></div>
+
+    <button id="btn-new-tab" class="nc-icon-btn" title="Nueva pestaña en este grupo (Ctrl+T)">
+      ＋
+    </button>
+  </nav>
+
+  <!-- ====================================================================
+       3. CENTRO DE CONTROL UNIFICADO PRO (ESCUDOS, FAVORITOS, DESCARGAS, VISTA/PERF, HISTORIAL, DEV & IA)
+       ==================================================================== -->
+  <div id="master-dropdown-backdrop" class="nc-dropdown-backdrop hidden">
+    <div class="nc-master-dropdown">
+      <!-- Píldora RAM + Centro de Grupos & Buscar dentro de Ajustes -->
+      <div style="display:flex; gap:6px; align-items:center; justify-content:space-between;">
+        <button id="btn-ram-badge" class="nc-ram-pill" style="flex:1; justify-content:center;" title="Pestañas en RAM vs Hibernadas (Clic para hibernar inactivas a 0 MB)">
+          <span class="dot-live"></span>
+          <span id="ram-status-text">1 RAM · 0 ❄️</span>
+        </button>
+
+        <button id="btn-open-hub" class="nc-hub-trigger" style="flex:1.3; justify-content:center;" title="Abrir Centro Visual de Pestañas, Grupos, Subgrupos y Búsqueda Rápida (Ctrl+K)">
+          <span>🗂️ Grupos & Buscar</span>
+          <kbd>Ctrl+K</kbd>
+        </button>
+      </div>
+
+      <!-- Barra Superior Bento 5x2 con Iconografía Vectorial Moderna -->
+      <div class="master-quick-strip">
+        <button id="menu-btn-fav-quick" class="master-quick-tile" title="Guardar o quitar la página actual de Favoritos">
+          <span id="menu-fav-icon" class="q-ico q-amber">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          </span>
+          <span>Favorito</span>
+        </button>
+        <button id="menu-btn-reader" class="master-quick-tile" title="Convertir página en Modo Libro (Ctrl+Alt+R)">
+          <span class="q-ico q-cyan">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+          </span>
+          <span>Modo Libro</span>
+        </button>
+        <button id="menu-btn-open-player" class="master-quick-tile" title="Abrir Reproductor Integrado NC (Videos, Audios y Streams con Boost 300%)">
+          <span class="q-ico q-violet">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="3"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
+          </span>
+          <span>NC Player</span>
+        </button>
+        <button id="menu-btn-dl-mp4" class="master-quick-tile" title="Descargar video actual en MP4">
+          <span class="q-ico q-emerald">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/></svg>
+          </span>
+          <span>Video MP4</span>
+        </button>
+        <button id="menu-btn-dl-mp3" class="master-quick-tile" title="Descargar audio actual en MP3">
+          <span class="q-ico q-pink">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+          </span>
+          <span>Audio MP3</span>
+        </button>
+        <button id="btn-download-manga" class="master-quick-tile" title="Descargar todo el Manga/Manhwa de esta página">
+          <span class="q-ico q-amber">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          </span>
+          <span>Manga</span>
+        </button>
+        <button id="btn-download-images" class="master-quick-tile" title="Descargar todas las imágenes de esta pestaña">
+          <span class="q-ico q-cyan">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          </span>
+          <span>Imágenes</span>
+        </button>
+        <button id="menu-btn-shot-vis" class="master-quick-tile" title="Capturar pantalla visible">
+          <span class="q-ico q-violet">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          </span>
+          <span>Captura</span>
+        </button>
+        <button id="menu-btn-shot-full" class="master-quick-tile" title="Capturar página completa de arriba a abajo">
+          <span class="q-ico q-emerald">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+          </span>
+          <span>Full Page</span>
+        </button>
+        <button id="menu-btn-zen-mode" class="master-quick-tile" title="Activar Modo Enfoque sin bordes ni distracciones (Alt+Z)">
+          <span class="q-ico q-pink">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
+          </span>
+          <span>Enfoque</span>
+        </button>
+      </div>
+
+      <!-- Mini-Barra en Vivo de Descargas integrada dentro del Menú de Ajustes -->
+      <div id="menu-dl-live-banner" class="menu-dl-live-banner">
+        <div style="display:flex; align-items:center; gap:7px; flex:1; overflow:hidden;">
+          <span id="dl-mini-icon">📥</span>
+          <span id="dl-mini-text" style="font-size:11.5px; font-weight:700; color:#e2e8f0; white-space:nowrap;">Descargas (0)</span>
+          <div id="dl-mini-progress-wrap" class="dl-mini-bar-wrap hidden" style="flex:1; max-width:90px;">
+            <span id="dl-mini-progress-fill" class="dl-mini-bar-fill" style="width:0%"></span>
+          </div>
+        </div>
+        <div style="display:flex; gap:5px;">
+          <button id="btn-menu-open-dl-tab" class="btn-mini" style="border-color:#38bdf8; color:#7dd3fc;">Ver aquí</button>
+          <button id="btn-downloads-mini" class="btn-mini" title="Abrir el panel lateral completo de descargas">Panel ◫</button>
+        </div>
+      </div>
+
+      <!-- Navegación interna de 6 pestañas del Centro de Control Pro (sin bordes de foco amarillos) -->
+      <div class="menu-tabs-nav menu-tabs-6">
+        <button class="menu-tab-btn active" data-menutab="tab-shields">Escudos</button>
+        <button class="menu-tab-btn" data-menutab="tab-bookmarks">Favoritos</button>
+        <button class="menu-tab-btn" data-menutab="tab-downloads">Descargas</button>
+        <button class="menu-tab-btn" data-menutab="tab-layout">Vista</button>
+        <button class="menu-tab-btn" data-menutab="tab-history">Historial</button>
+        <button class="menu-tab-btn" data-menutab="tab-dev">Dev & IA</button>
+      </div>
+
+      <!-- SECCIÓN A: ESCUDOS, 6 PERFILES, AJUSTES POR SITIO VS GENERAL, INCÓGNITO Y ANTI-RASTREO -->
+      <div id="menutab-shields" class="menu-tab-pane">
+        <div class="dropdown-section-title">🎯 Ámbito de Configuración (General vs Este Sitio)</div>
+        <div style="display:flex; gap:6px; margin-bottom:6px;">
+          <button id="btn-scope-global" class="preset-chip active" style="flex:1; justify-content:center;">🌐 Ajuste General</button>
+          <button id="btn-scope-site" class="preset-chip" style="flex:1; justify-content:center;">📍 Solo este sitio</button>
+        </div>
+        <div id="site-scope-banner" style="display:flex; align-items:center; justify-content:space-between; background:rgba(15,23,42,0.75); border:1px solid rgba(56,189,248,0.25); border-radius:7px; padding:5px 8px; margin-bottom:8px; font-size:11px;">
+          <span id="site-scope-label" style="color:#cbd5e1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">🌐 Usando configuración general</span>
+          <button id="btn-reset-site-override" class="btn-mini hidden" title="Borrar configuración específica de este sitio y volver a usar la General">↺ Usar General</button>
+        </div>
+
+        <div class="dropdown-section-title">🎚️ Nivel / Perfil de Protección</div>
+        <select id="select-protection-profile" class="nc-select-full">
+          <option value="none">🔓 Sin Protección (Todo desactivado)</option>
+          <option value="minimal">🟢 Protección Mínima (Solo anuncios básicos)</option>
+          <option value="standard" selected>🛡️ Protección Estándar (Escudos NC + Anti-UTM)</option>
+          <option value="medium">🛡️ Protección Media (+ Anti-Fingerprinting Hardware)</option>
+          <option value="high">🐺 Protección Alta (Modo Efímero + WebGL Mask)</option>
+          <option value="extreme">☢️ Protección Extrema (Anti-Rastreo Total + Viewport Spoof)</option>
+          <option value="fortress">🏰 Fortaleza Zero-Trust (HTTPS-Only + Anti-Beacon + Audio Mask)</option>
+        </select>
+
+        <!-- Modo Incógnito y Modo Anti-Rastreable (Falsificador de Interfaz) -->
+        <div class="toggles-list">
+          <label class="toggle-row">
+            <span>🕵️ <strong>Modo Incógnito Fantasma</strong> (0 rastro en disco)</span>
+            <input type="checkbox" id="chk-incognito-mode" />
+          </label>
+          <label class="toggle-row">
+            <span>🎭 <strong>Falsificar Tamaño de Interfaz</strong> (Anti-Rastreo 1920×1080)</span>
+            <input type="checkbox" id="chk-spoof-viewport" />
+          </label>
+        </div>
+
+        <div class="dropdown-divider"></div>
+        <div class="dropdown-section-title">⚙️ Control Individual de Escudos Activos</div>
+        <div class="toggles-list">
+          <label class="toggle-row">
+            <span>🚫 Bloquear Anuncios + Auto-Skip YouTube Ads</span>
+            <input type="checkbox" id="chk-rule-ads" checked />
+          </label>
+          <label class="toggle-row">
+            <span>🛑 Bloquear Popups / Redirecciones al Clic (AliExpress, etc.)</span>
+            <input type="checkbox" id="chk-rule-popups" checked />
+          </label>
+          <label class="toggle-row">
+            <span>👁️ Bloquear Rastreadores y Telemetría (<strong id="shields-count">0</strong>)</span>
+            <input type="checkbox" id="chk-rule-trackers" checked />
+          </label>
+          <label class="toggle-row">
+            <span>🔗 Limpiar Parámetros Espía en URLs (UTM/fbclid)</span>
+            <input type="checkbox" id="chk-rule-utm" checked />
+          </label>
+          <label class="toggle-row">
+            <span>🎨 Canvas & Audio Farbling (Ruido Anti-Huella)</span>
+            <input type="checkbox" id="chk-rule-farbling" checked />
+          </label>
+          <label class="toggle-row">
+            <span>🌐 Bloquear Fugas de IP por WebRTC</span>
+            <input type="checkbox" id="chk-rule-webrtc" checked />
+          </label>
+        </div>
+
+        <div class="dropdown-divider"></div>
+        <div class="dropdown-section-title">📋 Últimos Elementos Bloqueados en Vivo</div>
+        <div id="blocked-log-box" class="blocked-log-box">
+          <small style="color:#94a3b8;">Navega por cualquier web para ver qué dominios bloquea tu escudo...</small>
+        </div>
+
+        <button id="btn-purge-now" class="dropdown-item-btn" style="margin-top:4px;">
+          <span>🔥 Purgar Cookies, Caché y Almacenamiento</span>
+          <strong id="purge-status-icon">Limpiar</strong>
+        </button>
+      </div>
+
+      <!-- SECCIÓN A2: ÁRBOL MULTINIVEL DE FAVORITOS + MOVIMIENTO E IMPORTACIÓN/EXPORTACIÓN MASIVA -->
+      <div id="menutab-bookmarks" class="menu-tab-pane hidden">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:4px; margin-bottom:6px; flex-wrap:wrap;">
+          <span class="dropdown-section-title" id="bm-tree-header-count">⭐ Favoritos Multinivel</span>
+          <div style="display:flex; gap:4px; flex-wrap:wrap;">
+            <button id="btn-bm-new-folder" class="btn-mini" style="border-color:#38bdf8; color:#7dd3fc;" title="Crear carpeta o ruta multinivel (ej: telefono/yt/gracioso)">+📁 Carpeta</button>
+            <button id="btn-bm-toggle-bulk" class="btn-mini" title="Activar selección masiva para mover o borrar muchos favoritos de golpe">☑️ Masivo</button>
+            <button id="btn-bm-import-massive" class="btn-mini" style="border-color:#10b981; color:#6ee7b7;" title="Importar masivamente desde HTML estándar, JSON o lista .TXT">📥 Importar</button>
+            <button id="btn-export-bm-html" class="btn-mini" title="Exportar árbol completo o carpeta actual en HTML universal">📤 HTML</button>
+            <button id="btn-export-bm-json" class="btn-mini" title="Exportar árbol completo en JSON">💾 JSON</button>
+          </div>
+        </div>
+
+        <!-- Guardar página actual en cualquier ruta multinivel (ej. telefono/X/fotos raras/p) -->
+        <div style="display:flex; gap:4px; margin-bottom:6px; align-items:center; background:rgba(15,23,42,0.75); padding:5px 6px; border-radius:7px; border:1px solid rgba(245,158,11,0.3);">
+          <input id="bm-save-folder-input" type="text" list="bm-folders-datalist" class="nc-select-full" placeholder="📂 Ruta carpeta (vacío=Raíz o ej: telefono/yt/gracioso)" style="flex:1; padding:4px 7px; font-size:11px;" />
+          <datalist id="bm-folders-datalist"></datalist>
+          <button id="btn-add-current-bookmark" class="preset-chip" style="flex:0 0 auto; border-color:#f59e0b; color:#fde68a;">⭐ Guardar aquí</button>
+        </div>
+
+        <!-- Breadcrumb interactivo + modo vista árbol -->
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:4px; margin-bottom:6px;">
+          <div id="bm-breadcrumbs-bar" style="flex:1; display:flex; align-items:center; gap:4px; overflow-x:auto; background:rgba(15,23,42,0.55); padding:4px 7px; border-radius:6px; font-size:11px; white-space:nowrap;"></div>
+          <button id="btn-bm-view-mode" class="btn-mini" title="Alternar entre Árbol desplegable completo o Navegador por carpeta">🌳 Árbol</button>
+        </div>
+
+        <!-- Barra de Acción Masiva (oculta salvo en modo ☑️ Masivo) -->
+        <div id="bm-bulk-bar" class="hidden" style="display:none; gap:4px; align-items:center; flex-wrap:wrap; margin-bottom:6px; padding:6px; border-radius:7px; background:rgba(56,189,248,0.12); border:1px solid rgba(56,189,248,0.4);">
+          <strong id="bm-bulk-count" style="font-size:11px; color:#7dd3fc;">0 sel.</strong>
+          <button id="btn-bm-select-visible" class="btn-mini">Todo visible</button>
+          <input id="bm-bulk-move-target" type="text" list="bm-folders-datalist" class="nc-select-full" placeholder="Destino (ej: telefono/X/p)" style="flex:1; min-width:110px; padding:3px 6px; font-size:10.5px;" />
+          <button id="btn-bm-bulk-move-apply" class="btn-mini" style="border-color:#38bdf8; color:#bae6fd; font-weight:700;">📂 Mover</button>
+          <button id="btn-bm-bulk-export" class="btn-mini">📤 Sel.</button>
+          <button id="btn-bm-bulk-delete" class="btn-mini" style="color:#fda4af;">🗑️</button>
+        </div>
+
+        <!-- Mantener selectores ocultos legacy por compatibilidad -->
+        <select id="bm-save-group-select" class="hidden"></select>
+        <select id="bm-save-subgroup-select" class="hidden"></select>
+        <select id="bm-filter-group" class="hidden"><option value="ALL">ALL</option></select>
+        <select id="bm-filter-subgroup" class="hidden"><option value="ALL">ALL</option></select>
+
+        <input id="bookmarks-search-input" type="text" class="nc-select-full" placeholder="🔍 Buscar en árbol por título, carpeta (ej. telefono/yt) o URL..." style="margin-bottom:6px;" />
+        <div id="bookmarks-list-box" class="history-list-box" style="max-height:265px;"></div>
+      </div>
+
+      <!-- SECCIÓN A3: DESCARGAS PRO INTEGRADAS (CARPETA, PEGAR URL, FILTROS, STREAMS Y REANUDAR VIDEOS) -->
+      <div id="menutab-downloads" class="menu-tab-pane hidden">
+        <div class="dl-folder-box" style="margin-bottom:6px; padding:7px 9px; gap:5px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:4px;">
+            <span class="dl-folder-label" id="menu-dl-folder-path" style="flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="Carpeta destino">📁 Cargando...</span>
+            <button id="btn-menu-choose-dl-dir" class="btn-mini" title="Cambiar carpeta de descargas">📂 Cambiar</button>
+            <button id="btn-menu-open-dl-dir" class="btn-mini" title="Abrir carpeta en el Explorador">🗂️ Abrir</button>
+            <button id="btn-menu-expand-dl-panel" class="btn-mini" style="border-color:#38bdf8;color:#7dd3fc;">Lateral ◫</button>
+          </div>
+
+          <div style="display:flex; gap:4px;">
+            <button id="btn-dl-mode-auto" class="dock-pos-btn active" style="flex:1; font-size:10.5px; padding:4px 6px;" title="Descarga directa a tu carpeta predeterminada">
+              ⚡ Automático (Carpeta fija)
+            </button>
+            <button id="btn-dl-mode-ask" class="dock-pos-btn" style="flex:1; font-size:10.5px; padding:4px 6px;" title="Abrir Explorador de Archivos para elegir carpeta y nombre">
+              📂 Preguntar dónde y nombre
+            </button>
+          </div>
+
+          <div style="display:flex; gap:4px; align-items:center;">
+            <select id="select-dl-quality" class="nc-select-full" style="flex:1; padding:4px 7px; font-size:11px;" title="Calidad preferida al descargar videos">
+              <option value="best">🏆 Máxima Calidad (4K / 1080p)</option>
+              <option value="1080">🎬 Full HD (1080p)</option>
+              <option value="720">📺 HD Rápido (720p)</option>
+              <option value="480">⚡ Ligero (480p)</option>
+            </select>
+            <label title="Recordar y reanudar automáticamente videos dejados incompletos (YouTube, Pornhub, xHamster, Anime, etc.)" style="display:inline-flex; align-items:center; gap:4px; font-size:10.5px; color:#d8b4fe; background:rgba(168,85,247,0.12); border:1px solid rgba(168,85,247,0.35); padding:3px 7px; border-radius:6px; cursor:pointer; white-space:nowrap;">
+              <input type="checkbox" id="chk-smart-video-resume" checked style="accent-color:#a855f7;" />
+              <span>⏯️ Auto-Reanudar</span>
+            </label>
+            <button id="btn-dl-open-player" class="btn-mini" style="border-color:#a855f7; color:#e9d5ff;">🎬 Player</button>
+          </div>
+
+          <!-- Pegar enlace directo para descargar sin abrir pestaña -->
+          <div style="display:flex; gap:4px; align-items:center;">
+            <input id="menu-direct-dl-input" type="text" class="nc-select-full" placeholder="🔗 Pega URL de video o archivo (YT, PH, XH, MP4, ZIP)..." style="flex:1; padding:4px 8px; font-size:11px;" />
+            <button id="btn-menu-direct-mp4" class="btn-mini" style="border-color:#10b981; color:#6ee7b7; font-weight:700;">⬇️ MP4</button>
+            <button id="btn-menu-direct-mp3" class="btn-mini" style="border-color:#6366f1; color:#c7d2fe; font-weight:700;">🎵 MP3</button>
+          </div>
+
+          <!-- Puente Estructurado 3Hentai · Hitomi.la · NHentai -> Descargador Externo -->
+          <div style="display:flex; flex-direction:column; gap:4px; padding:5px 7px; border-radius:7px; background:rgba(168,85,247,0.10); border:1px solid rgba(168,85,247,0.32);">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:4px;">
+              <span style="font-size:10.5px; font-weight:700; color:#e9d5ff;">🚀 Puente 3Hentai · Hitomi · Descargador</span>
+              <div style="display:flex; gap:4px;">
+                <button id="btn-bridge-send-ext" class="btn-mini" style="border-color:#a855f7; color:#f3e8ff; font-weight:700;" title="Enviar galería o enlaces al Descargador Externo (o guardar en cola .ncdl.json si está cerrado)">🚀 Enviar</button>
+                <button id="btn-bridge-save-queue" class="btn-mini" title="Exportar manifiesto .ncdl.json + .txt de enlaces para tu descargador">📋 Cola</button>
+                <button id="btn-bridge-dl-local" class="btn-mini" title="Descargar todas las páginas de la galería directamente aquí">⬇️ Aquí</button>
+                <button id="btn-bridge-cfg-toggle" class="btn-mini" title="Configurar puerto/IP del Descargador Externo">⚙️</button>
+              </div>
+            </div>
+            <div id="bridge-cfg-row" class="hidden" style="display:none; gap:4px; align-items:center;">
+              <input id="input-bridge-endpoint" type="text" class="nc-select-full" placeholder="http://127.0.0.1:8765" style="flex:1; padding:3px 7px; font-size:10.5px;" />
+              <button id="btn-bridge-save-endpoint" class="btn-mini" style="border-color:#10b981; color:#6ee7b7;">Guardar</button>
+            </div>
+            <small id="bridge-status-msg" class="hidden" style="font-size:10px; color:#c4b5fd;"></small>
+          </div>
+        </div>
+
+        <!-- Filtros rápidos + Buscador + Limpiar completadas -->
+        <div class="dl-filter-toolbar">
+          <div class="dl-filter-chips" id="menu-dl-filter-chips">
+            <button class="dl-chip active" data-dl-filter="all">Todos</button>
+            <button class="dl-chip" data-dl-filter="media">🎬 Media</button>
+            <button class="dl-chip" data-dl-filter="files">📦 Archivos</button>
+            <button class="dl-chip resume-chip" data-dl-filter="resume" id="menu-chip-resume-count">⏯️ Seguir viendo</button>
+          </div>
+          <button id="btn-menu-clear-finished" class="btn-mini" title="Limpiar descargas finalizadas de la lista">🧹</button>
+        </div>
+
+        <div id="menu-detected-streams-box" class="dl-folder-box hidden" style="margin-bottom:6px; padding:6px 8px; border-color:rgba(16,185,129,0.35);"></div>
+        <div id="menu-downloads-list" class="downloads-compact-scroll"></div>
+      </div>
+
+      <!-- SECCIÓN B: POSICIÓN DE PESTAÑAS, OCULTAR GRUPOS Y RENDIMIENTO (MINIATURAS) -->
+      <div id="menutab-layout" class="menu-tab-pane hidden">
+        <div class="dropdown-section-title">🎨 Tema Visual de Browser NC</div>
+        <div class="dock-position-grid" style="grid-template-columns: repeat(3, 1fr);">
+          <button class="dock-pos-btn theme-choice-btn" data-theme-val="dark">🌑 Oscuro</button>
+          <button class="dock-pos-btn theme-choice-btn" data-theme-val="zen-aurora">✨ Aurora</button>
+          <button class="dock-pos-btn theme-choice-btn" data-theme-val="light">☀️ Claro</button>
+          <button class="dock-pos-btn theme-choice-btn" data-theme-val="ciel-rose">🌸 Rosa Neón</button>
+          <button class="dock-pos-btn theme-choice-btn" data-theme-val="ocean">🌊 Océano</button>
+          <button class="dock-pos-btn theme-choice-btn" data-theme-val="emerald">🌲 Matrix</button>
+        </div>
+
+        <div class="dropdown-divider"></div>
+        <div class="dropdown-section-title">💾 Respaldo Completo Portátil (.ncbackup)</div>
+        <div style="display:flex; gap:6px;">
+        <button id="btn-export-backup" class="dropdown-item-btn" style="flex:1;">
+          <span>📤 Exportar Todo</span>
+        </button>
+        <button id="btn-import-backup" class="dropdown-item-btn" style="flex:1;">
+          <span>📥 Restaurar</span>
+        </button>
+        <button id="btn-pip-quick" class="dropdown-item-btn" style="flex:1;">
+          <span>📺 PiP</span>
+        </button>
+        <button id="btn-import-bookmarks-quick" class="dropdown-item-btn" style="flex:1;">
+          <span>📥 Marcadores HTML</span>
+        </button>
+        <div style="display:flex; gap:6px; margin-top:6px;">
+          <button id="btn-split-view" class="dropdown-item-btn" style="flex:1;">
+            <span>🪟 Split View</span>
+          </button>
+          <button id="btn-force-dark" class="dropdown-item-btn" style="flex:1;">
+            <span>🌙 Oscuro Forzado</span>
+          </button>
+          <button id="btn-cinema-mode" class="dropdown-item-btn" style="flex:1;">
+            <span>🎬 Modo Cine</span>
+          </button>
+          <button id="btn-clear-cache" class="dropdown-item-btn" style="flex:1;">
+            <span>🧹 Limpiar Caché</span>
+          </button>
+          <button id="btn-translate-es" class="dropdown-item-btn" style="flex:1;">
+            <span>🌐 Traducir ES</span>
+          </button>
+          <button id="btn-ram-monitor" class="dropdown-item-btn" style="flex:1;">
+            <span>📊 RAM por Pestaña</span>
+          </button>
+        </div>
+        <div style="margin-top:8px;">
+          <div style="font-size:11px; color:var(--text-muted); margin-bottom:4px;">📝 Notas Rápidas del Grupo Actual:</div>
+          <textarea id="group-notes-textarea" rows="3" placeholder="Apunta aquí capítulos, enlaces o notas de este grupo..." style="width:100%; background:var(--bg-deep); color:var(--text-main); border:1px solid var(--border-subtle); border-radius:8px; padding:7px; font-size:12px; resize:vertical; outline:none;"></textarea>
+        </div>
+        <div style="display:flex; gap:6px; align-items:center; margin-top:6px;">
+          <span style="font-size:11px; color:var(--text-muted);">🔐 DNS-over-HTTPS:</span>
+          <select id="select-doh-provider" class="nc-select-full" style="flex:1;">
+            <option value="off">Desactivado (Sistema)</option>
+            <option value="cloudflare">Cloudflare (1.1.1.1)</option>
+            <option value="quad9">Quad9 (Seguridad)</option>
+            <option value="adguard">AdGuard DNS (Anti-Ads)</option>
+          </select>
+        </div>
+        </div>
+
+        <div class="dropdown-divider"></div>
+        <div class="dropdown-section-title">📐 Posición de Pestañas y Grupos</div>
+        <div class="dock-position-grid">
+          <button class="dock-pos-btn" data-dock="top">⬆️ Arriba</button>
+          <button class="dock-pos-btn" data-dock="bottom">⬇️ Abajo</button>
+          <button class="dock-pos-btn" data-dock="left">⬅️ Izquierda</button>
+          <button class="dock-pos-btn" data-dock="right">➡️ Derecha</button>
+        </div>
+
+        <button id="menu-btn-minimize-tabs" class="dropdown-item-btn">
+          <span>◱ Pestañas: Expandir / Compactar / Ocultar</span>
+          <strong id="menu-min-status">Visible</strong>
+        </button>
+
+        <button id="menu-btn-toggle-profiles" class="dropdown-item-btn" style="margin-top:4px;">
+          <span>🧭 Barra de Perfiles NC (Espacios)</span>
+          <strong id="menu-profiles-status">Visible</strong>
+        </button>
+
+        <div class="dropdown-divider"></div>
+        <div class="dropdown-section-title">⚡ Rendimiento y Vista de Grupos</div>
+
+        <div class="toggles-list">
+          <label class="toggle-row">
+            <span>🎯 <strong>Ocultar demás grupos en la barra</strong> (Ver solo el actual)</span>
+            <input type="checkbox" id="chk-hide-other-groups" />
+          </label>
+          <label class="toggle-row">
+            <span>🖼️ <strong>Modo Detallado con Imagen</strong> (Miniatura de lo último visto)</span>
+            <input type="checkbox" id="chk-enable-previews" />
+          </label>
+        </div>
+        <small class="perf-hint">💡 Si desactivas las miniaturas en equipos de bajos recursos, ahorras aún más memoria gráfica.</small>
+
+        <div class="dropdown-divider"></div>
+        <div class="dropdown-section-title">🧠 Límite de Pestañas Vivas en RAM</div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <input id="ram-limit-input" type="number" min="1" max="15" value="4" class="nc-input-sm" />
+          <span style="font-size:12px; color:#94a3b8;">pestañas máximas antes de auto-hibernar a 0 MB</span>
+        </div>
+      </div>
+
+      <!-- SECCIÓN C: HISTORIAL CON AUTO-REINICIO PROGRAMABLE -->
+      <div id="menutab-history" class="menu-tab-pane hidden">
+        <div class="dropdown-section-title">⏳ Auto-Reinicio / Caducidad del Historial</div>
+        <select id="select-history-retention" class="nc-select-full">
+          <option value="session">🔥 Reiniciar al cerrar sesión (No guardar)</option>
+          <option value="1m" selected>📅 Reiniciar cada 1 Mes</option>
+          <option value="1y">📆 Reiniciar cada 1 Año</option>
+          <option value="5y">🗄️ Reiniciar cada 5 Años</option>
+          <option value="never">♾️ Nunca reiniciar (Guardar siempre)</option>
+        </select>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin:4px 0;">
+          <span class="dropdown-section-title">🕒 Páginas Visitadas</span>
+          <button id="btn-clear-history" class="btn-mini">🗑️ Borrar Todo</button>
+        </div>
+
+        <div id="history-list-box" class="history-list-box"></div>
+      </div>
+
+      <!-- SECCIÓN D: PROGRAMADOR, BOT API (:9333), DEVTOOLS Y ASISTENTE IA -->
+      <div id="menutab-dev" class="menu-tab-pane hidden">
+        <div class="dropdown-section-title">💻 Herramientas de Programador & Bots</div>
+        <button id="btn-devtools" class="dropdown-item-btn">
+          <span>🛠️ Abrir Inspector DevTools de Chrome</span>
+          <kbd>F12</kbd>
+        </button>
+
+        <button id="btn-toggle-bot" class="dropdown-item-btn">
+          <span>🤖 Abrir Dev & Bot Studio (:9333 / CDP :9222)</span>
+          <span>Abrir</span>
+        </button>
+
+        <div class="dropdown-divider"></div>
+        <div class="dropdown-section-title">✨ Inteligencia Artificial Integrada</div>
+        <button id="btn-toggle-ai" class="dropdown-item-btn ciel-highlight">
+          <span>✨ Abrir NC AI (Auto-Detector LM Studio / Ollama)</span>
+          <kbd>Ctrl+J</kbd>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================================================================
+       4. PANEL LATERAL DERECHO: DEV & BOT STUDIO (AUTOMATIZACIÓN & SCRAPING)
+       ==================================================================== -->
+  <aside id="bot-sidepanel" class="nc-ai-panel hidden">
+    <div class="ai-header" style="background: rgba(16, 185, 129, 0.12);">
+      <div class="ai-title">
+        <span class="ai-avatar">🤖</span>
+        <div>
+          <h3>Dev & Bot Studio</h3>
+          <small>API REST :9333 · CDP :9222 · Anti-Bot Stealth</small>
+        </div>
+      </div>
+      <div class="ai-header-actions">
+        <button id="btn-close-bot" class="nc-icon-btn" title="Cerrar Bot Studio">✕</button>
+      </div>
+    </div>
+
+    <div class="bot-studio-body">
+      <div class="bot-endpoints-box">
+        <div><strong>🟢 Bot HTTP API:</strong> <code>http://127.0.0.1:9333</code></div>
+        <div><strong>🟢 Chrome CDP:</strong> <code>http://127.0.0.1:9222</code></div>
+        <small>Tus programas en Python, Node, C# o Rust pueden controlar esta ventana sin abrir otro Chrome ni perder tu sesión.</small>
+      </div>
+
+      <div class="bot-quick-actions">
+        <button class="preset-chip" id="btn-bot-scrape-all" title="Extrae todos los enlaces, botones e inputs de la página actual">🔍 Mapear Inputs y Links</button>
+        <button class="preset-chip" id="btn-bot-cookies" title="Lee todas las cookies reales de la sesión actual">🍪 Ver Cookies</button>
+        <button class="preset-chip" id="btn-bot-copy-py" title="Copia una plantilla lista en Python para controlar Browser NC">🐍 Copiar Script Python</button>
+      </div>
+
+      <label class="bot-label">Inyectar JavaScript / Automatizar DOM en la pestaña activa:</label>
+      <textarea id="bot-js-input" rows="5" spellcheck="false">return {
+  title: document.title,
+  url: location.href,
+  forms: document.forms.length,
+  buttons: Array.from(document.querySelectorAll('button, input[type="submit"]')).map(b => (b.innerText || b.value || '').trim()).filter(Boolean)
+};</textarea>
+      <button id="btn-run-bot-js" class="btn-primary-full" style="background:#10b981;">▶ Ejecutar en Pestaña Activa</button>
+
+      <label class="bot-label">Resultado / Salida JSON del Bot:</label>
+      <pre id="bot-output-pre" class="bot-output-pre">Listo para ejecutar comandos en la pestaña activa...</pre>
+    </div>
+  </aside>
+
+  <!-- ====================================================================
+       5. PANEL LATERAL DERECHO: NC AI (CON ESCÁNER AUTOMÁTICO LM STUDIO / OLLAMA)
+       ==================================================================== -->
+  <aside id="ai-sidepanel" class="nc-ai-panel hidden">
+    <div class="ai-header">
+      <div class="ai-title">
+        <span class="ai-avatar">✨</span>
+        <div>
+          <h3>NC AI — Asistente</h3>
+          <small id="ai-provider-subtitle">Auto-Detector Local & API</small>
+        </div>
+      </div>
+      <div class="ai-header-actions">
+        <button id="btn-detect-llms" class="preset-chip" title="Escanear puertos locales buscando LM Studio, Ollama, Jan o LocalAI">🔍 Auto-Detectar IA</button>
+        <button id="btn-ai-settings" class="nc-icon-btn" title="Configurar URL o API Key">⚙️</button>
+        <button id="btn-close-ai" class="nc-icon-btn" title="Cerrar panel de IA">✕</button>
+      </div>
+    </div>
+
+    <!-- Resultado del escáner automático de IAs locales -->
+    <div id="ai-detected-banner" class="ai-detected-banner hidden"></div>
+
+    <div id="ai-settings-drawer" class="ai-settings hidden">
+      <label>Endpoint OpenAI-Compatible (LM Studio / Ollama / OpenRouter / Groq):</label>
+      <input id="ai-endpoint-input" type="text" placeholder="http://127.0.0.1:1234/v1/chat/completions" />
+      <div class="ai-presets">
+        <button type="button" data-preset="lmstudio" class="preset-chip">LM Studio (:1234)</button>
+        <button type="button" data-preset="ollama" class="preset-chip">Ollama (:11434)</button>
+      </div>
+
+      <label>Modelo detectado o personalizado:</label>
+      <input id="ai-model-input" type="text" placeholder="local-model" />
+
+      <label>API Key (opcional en local):</label>
+      <input id="ai-key-input" type="password" placeholder="lm-studio o sk-..." />
+
+      <button id="btn-save-ai-config" class="btn-primary-full">Guardar Configuración</button>
+    </div>
+
+    <div class="ai-context-toggles">
+      <label class="ctx-check" title="Permite al asistente navegar, buscar, hacer clic y controlar tu navegador">
+        <input type="checkbox" id="chk-agent-mode" checked />
+        <span style="color:#ff85b3; font-weight:700;">🕹️ Modo Agente</span>
+      </label>
+      <label class="ctx-check" title="Envía el texto limpio de la pestaña actual a tu IA">
+        <input type="checkbox" id="chk-page-context" checked />
+        <span>📄 Leer web</span>
+      </label>
+      <label class="ctx-check" title="Permite a la IA ver la lista de todas tus pestañas y grupos abiertos/hibernados">
+        <input type="checkbox" id="chk-tabs-context" />
+        <span>🗂️ Mapa</span>
+      </label>
+    </div>
+
+    <div class="ai-quick-prompts">
+      <button class="quick-chip" data-prompt="busca en youtube Neverness to Everness gameplay">▶️ Buscar en YT</button>
+      <button class="quick-chip" data-prompt="Resúmeme los puntos clave de esta página de forma directa y clara.">📝 Resumir página</button>
+      <button class="quick-chip" data-prompt="Analiza mis pestañas abiertas e hibernadas y dime cómo organizarlas mejor.">🗂️ Analizar pestañas</button>
+      <button class="quick-chip" data-prompt="modo lectura">📖 Modo Libro</button>
+    </div>
+
+    <div id="ai-chat-log" class="ai-chat-log">
+      <div class="ai-msg assistant">
+        ¡Asistente listo! Pulsa **🔍 Auto-Detectar IA** arriba si tienes **LM Studio** u **Ollama** abiertos para conectar tu modelo local en un clic.
+      </div>
+    </div>
+
+    <form id="ai-chat-form" class="ai-chat-input-bar">
+      <textarea id="ai-chat-input" rows="2" placeholder="Pregúntale a tu asistente IA o LLM local sobre esta web..."></textarea>
+      <button type="submit" id="btn-send-ai" title="Enviar">➤</button>
+    </form>
+  </aside>
+
+  <!-- ====================================================================
+       5.5. PANEL LATERAL DERECHO: CENTRO COMPLETO DE DESCARGAS & RASTREADOR DE ENLACES
+       ==================================================================== -->
+  <aside id="downloads-sidepanel" class="nc-ai-panel hidden">
+    <div class="ai-header" style="background: rgba(59, 130, 246, 0.14);">
+      <div class="ai-title">
+        <span class="ai-avatar">📥</span>
+        <div>
+          <h3>Centro de Descargas</h3>
+          <small id="dl-panel-subtitle">Progreso en vivo · Pausar/Reanudar · Rastreo de enlaces</small>
+        </div>
+      </div>
+      <div class="ai-header-actions">
+        <button id="btn-clear-finished-dl" class="preset-chip" title="Limpiar de la lista las descargas ya completadas">🧹 Limpiar listas</button>
+        <button id="btn-close-downloads" class="nc-icon-btn" title="Cerrar Centro de Descargas">✕</button>
+      </div>
+    </div>
+
+    <div class="dl-panel-body">
+      <!-- Selector de Carpeta de Guardado -->
+      <div class="dl-folder-box">
+        <div class="dl-folder-label">📁 Carpeta donde se guardan tus descargas:</div>
+        <div id="dl-current-folder-path" class="dl-folder-path">Cargando...</div>
+        <div class="dl-folder-actions">
+          <button id="btn-choose-dl-dir" class="preset-chip">📂 Cambiar Carpeta...</button>
+          <button id="btn-open-dl-dir" class="preset-chip">🗂️ Abrir Carpeta</button>
+        </div>
+        <div style="display:flex; gap:5px; margin-top:4px;">
+          <button id="btn-panel-dl-mode-auto" class="dock-pos-btn active" style="flex:1; font-size:11px; padding:5px 6px;">
+            ⚡ Automático (Carpeta fija)
+          </button>
+          <button id="btn-panel-dl-mode-ask" class="dock-pos-btn" style="flex:1; font-size:11px; padding:5px 6px;">
+            📂 Preguntar dónde y nombre
+          </button>
+        </div>
+      </div>
+
+      <!-- Acciones rápidas para descargar el video o audio de la página que se está viendo -->
+      <div class="dl-quick-capture-box">
+        <span>🎬 Pestaña actual:</span>
+        <div style="display:flex; gap:5px;">
+          <button id="btn-panel-dl-mp4" class="preset-chip" style="border-color:#10b981;color:#34d399;">⬇️ MP4</button>
+          <button id="btn-panel-dl-mp3" class="preset-chip" style="border-color:#6366f1;color:#a5b4fc;">🎵 MP3</button>
+          <button id="btn-panel-open-player" class="preset-chip" style="border-color:#a855f7;color:#e9d5ff;">🎬 Player</button>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:4px; align-items:center;">
+        <input id="panel-direct-dl-input" type="text" class="nc-select-full" placeholder="🔗 Pega enlace directo para bajar..." style="flex:1; padding:5px 8px; font-size:11px;" />
+        <button id="btn-panel-direct-mp4" class="btn-mini" style="border-color:#10b981; color:#6ee7b7; font-weight:700;">⬇️ MP4</button>
+        <button id="btn-panel-direct-mp3" class="btn-mini" style="border-color:#6366f1; color:#c7d2fe; font-weight:700;">🎵 MP3</button>
+      </div>
+
+      <div class="dl-filter-toolbar">
+        <div class="dl-filter-chips" id="panel-dl-filter-chips">
+          <button class="dl-chip active" data-dl-filter="all">Todos</button>
+          <button class="dl-chip" data-dl-filter="media">🎬 Media</button>
+          <button class="dl-chip" data-dl-filter="files">📦 Archivos</button>
+          <button class="dl-chip resume-chip" data-dl-filter="resume" id="panel-chip-resume-count">⏯️ Seguir viendo</button>
+        </div>
+      </div>
+
+      <div id="panel-detected-streams-box" class="dl-folder-box hidden" style="border-color:rgba(16,185,129,0.35);"></div>
+
+      <!-- Lista en vivo de descargas con barra de progreso, pausa/reanudar, abrir archivo y enlace de origen -->
+      <div id="downloads-list-container" class="downloads-list-container"></div>
+    </div>
+  </aside>
+
+  <!-- ====================================================================
+       6. MODAL WORKSPACE & COMMAND STUDIO ZERO-RAM (Ctrl+K) — DISEÑO PRO
+       ==================================================================== -->
+  <div id="tab-command-modal" class="nc-modal-backdrop hidden">
+    <div class="nc-modal-container">
+      <div class="hub-top-bar">
+        <div class="hub-search-box">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.3" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input
+            id="hub-search-input"
+            type="text"
+            autocomplete="off"
+            placeholder="Busca al instante entre todas tus pestañas o escribe una URL y pulsa Enter..."
+          />
+          <kbd>ESC</kbd>
+        </div>
+
+        <div class="hub-stats-panel">
+          <label class="stat-pill hub-toggle-pill" title="Mostrar portadas HD de YouTube y capturas en las tarjetas">
+            <input type="checkbox" id="hub-chk-previews" />
+            <span>🖼️ Portadas</span>
+          </label>
+          <div class="stat-pill">
+            <span class="dot-live"></span>
+            <span class="stat-label">RAM:</span>
+            <strong id="hub-stat-live">1</strong>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-label">❄️ 0-MB:</span>
+            <strong id="hub-stat-hibernated">0</strong>
+          </div>
+          <div class="stat-pill highlight-green">
+            <span class="stat-label">Ahorro:</span>
+            <strong id="hub-stat-saved">~0 MB</strong>
+          </div>
+          <button id="btn-hub-dedupe" class="btn-hub-tool" title="Cerrar pestañas repetidas con el mismo enlace">
+            🧹 Duplicadas <span id="hub-dup-badge" class="hub-dup-count">0</span>
+          </button>
+          <button id="btn-hub-density" class="btn-hub-tool" title="Alternar tamaño de vista (9 o 18 tarjetas por grupo)">
+            ⊞ Vista 9
+          </button>
+          <button id="btn-hibernate-all-inactive" class="btn-hibernate-now" title="Libera la memoria de todas las pestañas salvo la que estás mirando">
+            ❄️ Dormir inactivas
+          </button>
+          <button id="btn-close-hub" class="nc-icon-btn" title="Cerrar (Esc)">✕</button>
+        </div>
+      </div>
+
+      <div class="hub-groups-bar">
+        <div id="hub-group-filters" class="hub-group-filters"></div>
+
+        <form id="form-create-group" class="hub-new-group-form">
+          <input id="new-group-icon" type="text" maxlength="2" value="🚀" title="Icono del grupo" class="input-icon" />
+          <input id="new-group-name" type="text" placeholder="Nuevo espacio / grupo..." required />
+          <input id="new-group-color" type="color" value="#00f5d4" title="Color del grupo" />
+          <button type="submit">＋ Crear</button>
+        </form>
+      </div>
+
+      <!-- Barra flotante cuando seleccionas varias pestañas en el Hub -->
+      <div id="hub-bulk-bar" class="hub-bulk-bar hidden">
+        <span id="hub-bulk-count" style="font-weight:800; color:#f8fafc;">0 seleccionadas</span>
+        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+          <select id="hub-bulk-move-group" class="group-select-dropdown" style="padding:5px 8px; font-size:11.5px;"></select>
+          <button id="btn-hub-bulk-move" class="btn-mini" style="border-color:#38bdf8; color:#bae6fd; font-weight:700;">📁 Mover aquí</button>
+          <button id="btn-hub-bulk-sleep" class="btn-mini" style="border-color:#10b981; color:#6ee7b7; font-weight:700;">❄️ Dormir a 0 MB</button>
+          <button id="btn-hub-bulk-close" class="btn-mini" style="border-color:#f43f5e; color:#fda4af; font-weight:700;">🗑️ Cerrar lote</button>
+          <button id="btn-hub-bulk-cancel" class="btn-mini">Cancelar</button>
+        </div>
+      </div>
+
+      <div id="hub-groups-grid" class="hub-groups-grid"></div>
+    </div>
+  </div>
+
+  <!-- Modal de Crear / Editar Perfil NC -->
+  <div id="profile-modal-backdrop" class="nc-modal-backdrop hidden">
+    <div class="nc-profile-modal">
+      <div class="nc-profile-modal-header">
+        <h3 id="profile-modal-title">✨ Nuevo Perfil NC</h3>
+        <button id="btn-close-profile-modal" class="btn-mini" title="Cerrar">✕</button>
+      </div>
+      <form id="form-profile-modal" class="nc-profile-modal-body">
+        <input type="hidden" id="pm-id" value="" />
+        <label class="pm-label">
+          <span>Nombre del perfil</span>
+          <input id="pm-name" type="text" maxlength="32" placeholder="Ej: Trabajo, Personal, Alt 1, Streaming..." required />
+        </label>
+
+        <div class="pm-row">
+          <label class="pm-label" style="flex:1;">
+            <span>Icono</span>
+            <input id="pm-icon" type="text" maxlength="4" value="🚀" />
+          </label>
+          <label class="pm-label" style="width:90px;">
+            <span>Color</span>
+            <input id="pm-color" type="color" value="#38bdf8" />
+          </label>
+        </div>
+
+        <div class="pm-emoji-bar" id="pm-emoji-bar">
+          <button type="button" data-emoji="⚡">⚡</button>
+          <button type="button" data-emoji="💻">💻</button>
+          <button type="button" data-emoji="🎮">🎮</button>
+          <button type="button" data-emoji="🎬">🎬</button>
+          <button type="button" data-emoji="📚">📚</button>
+          <button type="button" data-emoji="🔒">🔒</button>
+          <button type="button" data-emoji="🦊">🦊</button>
+          <button type="button" data-emoji="🌙">🌙</button>
+          <button type="button" data-emoji="🔥">🔥</button>
+          <button type="button" data-emoji="💎">💎</button>
+        </div>
+
+        <label class="pm-toggle-card">
+          <input id="pm-isolated" type="checkbox" checked />
+          <div>
+            <strong>🔒 Aislar Cookies y Sesiones (Navegador independiente)</strong>
+            <small>Tendrá sus propias cuentas iniciadas, cookies, caché y almacenamiento separados de los demás perfiles. Desactívalo para compartir la sesión principal.</small>
+          </div>
+        </label>
+
+        <label id="pm-clone-wrap" class="pm-toggle-card">
+          <input id="pm-clone-groups" type="checkbox" />
+          <div>
+            <strong>📁 Clonar estructura de grupos y subgrupos actuales</strong>
+            <small>Copia tus grupos y subgrupos vacíos al nuevo perfil para empezar organizado al instante.</small>
+          </div>
+        </label>
+
+        <div class="pm-actions">
+          <div id="pm-edit-extra" class="pm-edit-extra hidden">
+            <button type="button" id="btn-pm-clear-data" class="btn-mini" style="border-color:#f59e0b; color:#fde68a;">🧹 Limpiar cookies</button>
+            <button type="button" id="btn-pm-delete" class="btn-mini" style="border-color:#f43f5e; color:#fda4af;">🗑️ Eliminar</button>
+          </div>
+          <div style="display:flex; gap:8px; margin-left:auto;">
+            <button type="button" id="btn-pm-cancel" class="btn-mini">Cancelar</button>
+            <button type="submit" id="btn-pm-save" class="btn-primary-sm">Guardar Perfil</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Barra flotante de Buscar en la Página (Ctrl+F) -->
+  <div id="nc-find-bar" class="hidden" style="position:fixed; top:50px; right:24px; z-index:95; background:var(--bg-chrome); border:1px solid #38bdf8; border-radius:10px; padding:6px 10px; display:flex; align-items:center; gap:6px; box-shadow:0 10px 28px rgba(0,0,0,0.7);">
+    <input id="nc-find-input" type="text" placeholder="Buscar en esta página..." style="background:var(--bg-deep); border:1px solid var(--border-subtle); color:var(--text-main); padding:4px 8px; border-radius:6px; font-size:12px; width:190px; outline:none;" />
+    <span id="nc-find-count" style="font-size:11px; color:var(--text-muted); min-width:36px; text-align:center;">0/0</span>
+    <button id="nc-find-prev" class="btn-mini" title="Anterior">▲</button>
+    <button id="nc-find-next" class="btn-mini" title="Siguiente">▼</button>
+    <button id="nc-find-close" class="btn-mini" title="Cerrar (Esc)">✕</button>
+  </div>
+
+  <script src="renderer.js"></script>
+</body>
+</html>
