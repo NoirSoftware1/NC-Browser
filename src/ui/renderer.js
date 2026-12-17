@@ -3589,3 +3589,59 @@ function openPcTrashModal() {
   host.appendChild(wrap);
   refreshPcTrashUiBadge();
 })();
+
+// ============================================================================
+// ACTUALIZADOR FÁCIL VÍA GITHUB RELEASES (v1.1.0)
+// ============================================================================
+(function initEasyUpdaterUi() {
+  const statusEl = document.getElementById('update-status-text');
+  const btnCheck = document.getElementById('btn-check-updates');
+  const btnInstall = document.getElementById('btn-install-update');
+  const masterBtn = document.getElementById('btn-master-menu');
+  let pendingDownloadUrl = '';
+
+  function applyUpdateResult(info) {
+    if (!statusEl || !btnInstall) return;
+    if (!info || !info.ok) {
+      statusEl.textContent = `Versión v${info?.currentVersion || '1.1.0'} · No se pudo comprobar ahora`;
+      return;
+    }
+    if (info.hasUpdate) {
+      pendingDownloadUrl = info.downloadUrl || info.releaseUrl || '';
+      statusEl.innerHTML = `<strong style="color:#6ee7b7;">¡Nueva versión v${info.latestVersion} disponible!</strong> (actual: v${info.currentVersion})`;
+      btnInstall.classList.remove('hidden');
+      btnInstall.innerHTML = `<span>⬆️ Descargar v${info.latestVersion}${info.assetName ? ' (' + info.assetName + ')' : ''}</span>`;
+      if (masterBtn) masterBtn.style.boxShadow = '0 0 0 2px #10b981';
+    } else {
+      pendingDownloadUrl = '';
+      statusEl.textContent = `✅ Estás al día (v${info.currentVersion})`;
+      btnInstall.classList.add('hidden');
+      if (masterBtn) masterBtn.style.boxShadow = '';
+    }
+  }
+
+  if (btnCheck && window.ncBrowser?.checkUpdates) {
+    btnCheck.addEventListener('click', async () => {
+      if (statusEl) statusEl.textContent = 'Buscando actualizaciones...';
+      btnCheck.disabled = true;
+      try {
+        const info = await window.ncBrowser.checkUpdates();
+        applyUpdateResult(info);
+      } finally {
+        btnCheck.disabled = false;
+      }
+    });
+  }
+
+  if (btnInstall && window.ncBrowser?.openUpdateDownload) {
+    btnInstall.addEventListener('click', async () => {
+      await window.ncBrowser.openUpdateDownload(pendingDownloadUrl);
+    });
+  }
+
+  if (window.ncBrowser?.onUpdateAvailable) {
+    window.ncBrowser.onUpdateAvailable((info) => {
+      applyUpdateResult(info);
+    });
+  }
+})();

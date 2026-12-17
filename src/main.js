@@ -6569,6 +6569,103 @@ app.whenReady().then(async () => {
     broadcastState();
     return { collapsed: state.profileRailCollapsed };
   });
+
+  // ============================================================================
+  // ACTUALIZADOR FÁCIL VÍA GITHUB RELEASES (SIN CERTIFICADOS NI DEPENDENCIAS EXTRA)
+  // ============================================================================
+  function compareSemver(v1, v2) {
+    const a = String(v1 || '0.0.0').replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
+    const b = String(v2 || '0.0.0').replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
+    for (let i = 0; i < 3; i++) {
+      if ((a[i] || 0) > (b[i] || 0)) return 1;
+      if ((a[i] || 0) < (b[i] || 0)) return -1;
+    }
+    return 0;
+  }
+
+  function checkForBrowserNCUpdates() {
+    return new Promise((resolve) => {
+      const currentVersion = app.getVersion() || '1.1.0';
+      const fallbackUrl = 'https://github.com/NoirSoftware1/NC-Browser/releases/latest';
+      const req = https.get(
+        'https://api.github.com/repos/NoirSoftware1/NC-Browser/releases/latest',
+        {
+          headers: {
+            'User-Agent': `Browser-NC/${currentVersion}`,
+            'Accept': 'application/vnd.github+json'
+          },
+          timeout: 8000
+        },
+        (res) => {
+          let body = '';
+          res.on('data', (chunk) => { body += chunk; });
+          res.on('end', () => {
+            try {
+              if (res.statusCode !== 200) {
+                return resolve({ ok: false, currentVersion, hasUpdate: false, releaseUrl: fallbackUrl, error: `HTTP ${res.statusCode}` });
+              }
+              const data = JSON.parse(body);
+              const latestTag = String(data.tag_name || '').trim();
+              const latestVersion = latestTag.replace(/^v/i, '');
+              const hasUpdate = Boolean(latestVersion && compareSemver(latestVersion, currentVersion) > 0);
+              const assets = Array.isArray(data.assets) ? data.assets : [];
+
+              let preferredAsset = null;
+              if (process.platform === 'win32') {
+                preferredAsset =
+                  assets.find((a) => /setup.*\.exe$/i.test(a.name || '')) ||
+                  assets.find((a) => /\.exe$/i.test(a.name || '')) ||
+                  assets.find((a) => /\.zip$/i.test(a.name || ''));
+              } else if (process.platform === 'linux') {
+                preferredAsset =
+                  assets.find((a) => /\.AppImage$/i.test(a.name || '')) ||
+                  assets.find((a) => /\.deb$/i.test(a.name || ''));
+              }
+
+              resolve({
+                ok: true,
+                currentVersion,
+                latestVersion: latestVersion || currentVersion,
+                hasUpdate,
+                releaseUrl: data.html_url || fallbackUrl,
+                downloadUrl: (preferredAsset && preferredAsset.browser_download_url) || data.html_url || fallbackUrl,
+                assetName: preferredAsset ? preferredAsset.name : ''
+              });
+            } catch (err) {
+              resolve({ ok: false, currentVersion, hasUpdate: false, releaseUrl: fallbackUrl, error: err.message });
+            }
+          });
+        }
+      );
+      req.on('error', (err) => resolve({ ok: false, currentVersion, hasUpdate: false, releaseUrl: fallbackUrl, error: err.message }));
+      req.on('timeout', () => {
+        req.destroy();
+        resolve({ ok: false, currentVersion, hasUpdate: false, releaseUrl: fallbackUrl, error: 'Tiempo de espera agotado' });
+      });
+    });
+  }
+
+  ipcMain.handle('nc:check-updates', async () => {
+    return await checkForBrowserNCUpdates();
+  });
+
+  ipcMain.handle('nc:open-update-download', async (_e, targetUrl) => {
+    const safeUrl = (typeof targetUrl === 'string' && /^https:\/\/github\.com\/NoirSoftware1\/NC-Browser\//i.test(targetUrl))
+      ? targetUrl
+      : 'https://github.com/NoirSoftware1/NC-Browser/releases/latest';
+    await shell.openExternal(safeUrl);
+    return { ok: true };
+  });
+
+  // Verificación silenciosa en segundo plano al iniciar (6s después)
+  setTimeout(async () => {
+    try {
+      const info = await checkForBrowserNCUpdates();
+      if (info && info.ok && info.hasUpdate && mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send('nc:update-available', info);
+      }
+    } catch (_) {}
+  }, 6000);
 });
 
 app.on('before-quit', () => {

@@ -118,6 +118,15 @@ contextBridge.exposeInMainWorld('ncBrowser', {
   // Control de visibilidad del WebContentsView y posición del Dock
   setWebViewOverlayOpen: (isOpen) => ipcRenderer.invoke('nc:set-overlay-open', isOpen),
   setSidePanelWidth: (width) => ipcRenderer.invoke('nc:set-sidepanel-width', width),
+
+  // Actualizaciones fáciles vía GitHub Releases
+  checkUpdates: () => ipcRenderer.invoke('nc:check-updates'),
+  openUpdateDownload: (url) => ipcRenderer.invoke('nc:open-update-download', url),
+  onUpdateAvailable: (callback) => {
+    const listener = (_event, info) => callback(info);
+    ipcRenderer.on('nc:update-available', listener);
+    return () => ipcRenderer.removeListener('nc:update-available', listener);
+  },
   setLayoutConfig: (cfg) => ipcRenderer.invoke('nc:set-layout-config', cfg),
 
   // IA / LLM (Autodetección de LM Studio, Ollama, etc.)
