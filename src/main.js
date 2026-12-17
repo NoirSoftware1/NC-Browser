@@ -6638,66 +6638,55 @@ app.whenReady().then(async () => {
     return 0;
   }
 
-  function checkForBrowserNCUpdates() {
-    return new Promise((resolve) => {
-      const currentVersion = app.getVersion() || '1.1.0';
-      const fallbackUrl = 'https://github.com/NoirSoftware1/NC-Browser/releases/latest';
-      const req = https.get(
-        'https://api.github.com/repos/NoirSoftware1/NC-Browser/releases/latest',
-        {
-          headers: {
-            'User-Agent': `Browser-NC/${currentVersion}`,
-            'Accept': 'application/vnd.github+json'
-          },
-          timeout: 8000
+  async function checkForBrowserNCUpdates() {
+    const currentVersion = app.getVersion() || '1.1.2';
+    const fallbackUrl = 'https://github.com/NoirSoftware1/NC-Browser/releases/latest';
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 10000);
+    try {
+      const fetchFn = (net && typeof net.fetch === 'function') ? net.fetch.bind(net) : fetch;
+      const res = await fetchFn('https://api.github.com/repos/NoirSoftware1/NC-Browser/releases/latest', {
+        headers: {
+          'User-Agent': `Browser-NC/${currentVersion}`,
+          'Accept': 'application/vnd.github+json'
         },
-        (res) => {
-          let body = '';
-          res.on('data', (chunk) => { body += chunk; });
-          res.on('end', () => {
-            try {
-              if (res.statusCode !== 200) {
-                return resolve({ ok: false, currentVersion, hasUpdate: false, releaseUrl: fallbackUrl, error: `HTTP ${res.statusCode}` });
-              }
-              const data = JSON.parse(body);
-              const latestTag = String(data.tag_name || '').trim();
-              const latestVersion = latestTag.replace(/^v/i, '');
-              const hasUpdate = Boolean(latestVersion && compareSemver(latestVersion, currentVersion) > 0);
-              const assets = Array.isArray(data.assets) ? data.assets : [];
-
-              let preferredAsset = null;
-              if (process.platform === 'win32') {
-                preferredAsset =
-                  assets.find((a) => /setup.*\.exe$/i.test(a.name || '')) ||
-                  assets.find((a) => /\.exe$/i.test(a.name || '')) ||
-                  assets.find((a) => /\.zip$/i.test(a.name || ''));
-              } else if (process.platform === 'linux') {
-                preferredAsset =
-                  assets.find((a) => /\.AppImage$/i.test(a.name || '')) ||
-                  assets.find((a) => /\.deb$/i.test(a.name || ''));
-              }
-
-              resolve({
-                ok: true,
-                currentVersion,
-                latestVersion: latestVersion || currentVersion,
-                hasUpdate,
-                releaseUrl: data.html_url || fallbackUrl,
-                downloadUrl: (preferredAsset && preferredAsset.browser_download_url) || data.html_url || fallbackUrl,
-                assetName: preferredAsset ? preferredAsset.name : ''
-              });
-            } catch (err) {
-              resolve({ ok: false, currentVersion, hasUpdate: false, releaseUrl: fallbackUrl, error: err.message });
-            }
-          });
-        }
-      );
-      req.on('error', (err) => resolve({ ok: false, currentVersion, hasUpdate: false, releaseUrl: fallbackUrl, error: err.message }));
-      req.on('timeout', () => {
-        req.destroy();
-        resolve({ ok: false, currentVersion, hasUpdate: false, releaseUrl: fallbackUrl, error: 'Tiempo de espera agotado' });
+        signal: controller.signal
       });
-    });
+      clearTimeout(timer);
+      if (!res.ok) {
+        return { ok: false, currentVersion, hasUpdate: false, releaseUrl: fallbackUrl, error: `HTTP ${res.status}` };
+      }
+      const data = await res.json();
+      const latestTag = String(data.tag_name || '').trim();
+      const latestVersion = latestTag.replace(/^v/i, '');
+      const hasUpdate = Boolean(latestVersion && compareSemver(latestVersion, currentVersion) > 0);
+      const assets = Array.isArray(data.assets) ? data.assets : [];
+
+      let preferredAsset = null;
+      if (process.platform === 'win32') {
+        preferredAsset =
+          assets.find((a) => /setup.*\.exe$/i.test(a.name || '')) ||
+          assets.find((a) => /\.exe$/i.test(a.name || '')) ||
+          assets.find((a) => /\.zip$/i.test(a.name || ''));
+      } else if (process.platform === 'linux') {
+        preferredAsset =
+          assets.find((a) => /\.AppImage$/i.test(a.name || '')) ||
+          assets.find((a) => /\.deb$/i.test(a.name || ''));
+      }
+
+      return {
+        ok: true,
+        currentVersion,
+        latestVersion: latestVersion || currentVersion,
+        hasUpdate,
+        releaseUrl: data.html_url || fallbackUrl,
+        downloadUrl: (preferredAsset && preferredAsset.browser_download_url) || data.html_url || fallbackUrl,
+        assetName: preferredAsset ? preferredAsset.name : ''
+      };
+    } catch (err) {
+      clearTimeout(timer);
+      return { ok: false, currentVersion, hasUpdate: false, releaseUrl: fallbackUrl, error: err.message };
+    }
   }
 
   ipcMain.handle('nc:check-updates', async () => {
