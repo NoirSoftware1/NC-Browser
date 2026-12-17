@@ -5341,10 +5341,65 @@ async function startSmartVideoDownload({ pageUrl, videoSrc, title, format = 'mp4
     return { ok: true, id: dlId, downloadsDir };
   }
 
-  // C) Motor Universal yt-dlp con Cookies En Vivo + Referer + User-Agent de tu pestaña activa (para YouTube, XHamster, XVideos, TikTok, X, etc.)
+  // C) Motor Universal yt-dlp (auto-descarga binario portable oficial si no existe, sin requerir Python)
+  async function ensureYtDlpCommand() {
+    const isWin = process.platform === 'win32';
+    const binDir = path.join(app.getPath('userData'), 'bin');
+    const localBin = path.join(binDir, isWin ? 'yt-dlp.exe' : 'yt-dlp');
+
+    if (fs.existsSync(localBin) && fs.statSync(localBin).size > 1024 * 1024) {
+      return { cmd: localBin, prefixArgs: [] };
+    }
+
+    // Descargar binario portable oficial de yt-dlp una sola vez
+    try {
+      fs.mkdirSync(binDir, { recursive: true });
+      const dlUrl = isWin
+        ? 'https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe'
+        : 'https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp';
+      record.speedText = 'Preparando motor de video (1ª vez)...';
+      notify('⬇️ Preparando motor de video (solo 1ª vez)...');
+      broadcastDownloads();
+
+      const tmpFile = `${localBin}.tmp`;
+      await new Promise((resolve, reject) => {
+        const fetchWithRedirect = (urlStr, redirectsLeft = 6) => {
+          if (redirectsLeft <= 0) return reject(new Error('Demasiadas redirecciones'));
+          const mod = urlStr.startsWith('https') ? https : http;
+          const req = mod.get(urlStr, { headers: { 'User-Agent': 'Browser-NC' }, timeout: 30000 }, (res) => {
+            if ([301, 302, 303, 307, 308].includes(res.statusCode) && res.headers.location) {
+              res.resume();
+              return fetchWithRedirect(res.headers.location, redirectsLeft - 1);
+            }
+            if (res.statusCode !== 200) {
+              res.resume();
+              return reject(new Error(`HTTP ${res.statusCode}`));
+            }
+            const out = fs.createWriteStream(tmpFile);
+            res.pipe(out);
+            out.on('finish', () => out.close(() => resolve()));
+            out.on('error', (err) => { try { fs.unlinkSync(tmpFile); } catch (_) {} reject(err); });
+          });
+          req.on('error', reject);
+          req.on('timeout', () => { req.destroy(); reject(new Error('Timeout descargando yt-dlp')); });
+        };
+        fetchWithRedirect(dlUrl);
+      });
+
+      fs.renameSync(tmpFile, localBin);
+      if (!isWin) {
+        try { fs.chmodSync(localBin, 0o755); } catch (_) {}
+      }
+      return { cmd: localBin, prefixArgs: [] };
+    } catch (_) {
+      // Fallback a python -m yt_dlp si no se pudo descargar el binario portable
+      return { cmd: isWin ? 'python' : 'python3', prefixArgs: ['-m', 'yt_dlp'] };
+    }
+  }
+
+  const ytRunner = await ensureYtDlpCommand();
   const baseFlags = [
-    '-m',
-    'yt_dlp',
+    ...ytRunner.prefixArgs,
     '--no-check-certificates',
     '--js-runtimes',
     'node',
@@ -5377,8 +5432,7 @@ async function startSmartVideoDownload({ pageUrl, videoSrc, title, format = 'mp4
   const fullArgs = [...baseFlags, ...formatFlags];
 
   try {
-    const pyBin = process.platform === 'win32' ? 'python' : 'python3';
-    const proc = spawn(pyBin, fullArgs, { windowsHide: true });
+    const proc = spawn(ytRunner.cmd, fullArgs, { windowsHide: true });
     activeDownloadHandles.set(dlId, { type: 'ytdlp', proc });
 
     const parseOutput = (chunk) => {
