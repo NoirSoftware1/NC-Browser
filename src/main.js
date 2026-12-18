@@ -5413,8 +5413,12 @@ async function startSmartVideoDownload({ pageUrl, videoSrc, title, format = 'mp4
   const heightFilter = prefQ === '1080' ? '[height<=1080]' : prefQ === '720' ? '[height<=720]' : prefQ === '480' ? '[height<=480]' : '';
   const formatFlags =
     format.toLowerCase() === 'mp3'
-      ? ['-x', '--audio-format', 'mp3', '-o', outputTemplate, targetUrl]
-      : ['-f', `bestvideo${heightFilter}[ext=mp4]+bestaudio[ext=m4a]/best${heightFilter}[ext=mp4]/best${heightFilter}/best`, '--merge-output-format', 'mp4', '-o', outputTemplate, targetUrl];
+      ? (ffmpegDir
+          ? ['-x', '--audio-format', 'mp3', '-o', outputTemplate, targetUrl]
+          : ['-f', 'bestaudio[ext=m4a]/bestaudio/best', '-o', outputTemplate.replace(/\.mp3$/i, '.m4a'), targetUrl])
+      : (ffmpegDir
+          ? ['-f', `bestvideo${heightFilter}[ext=mp4]+bestaudio[ext=m4a]/best${heightFilter}[ext=mp4]/best${heightFilter}/best`, '--merge-output-format', 'mp4', '-o', outputTemplate, targetUrl]
+          : ['-f', `best${heightFilter}[ext=mp4][acodec!=none][vcodec!=none]/best[ext=mp4]/best`, '-o', outputTemplate, targetUrl]);
 
   const fullArgs = [...baseFlags, ...formatFlags];
 
